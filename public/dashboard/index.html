@@ -88,14 +88,40 @@
         </article>
       </section>
       <section class="section-block" id="eventManagement" style="display:none">
-        <div class="section-heading"><div><div class="eyebrow">EVENT OPERATIONS</div><h2>Event register</h2></div><span class="section-note">Permission-controlled event records</span></div>
-        <article class="panel">
-          <div class="directory-toolbar">
-            <select id="eventStatusFilter" aria-label="Filter events"><option value="ANY">All statuses</option><option value="PENDING">Pending</option><option value="APPROVED">Approved</option><option value="REJECTED">Rejected</option><option value="CANCELLED">Cancelled</option></select>
-            <button class="btn btn-quiet btn-small" id="eventsReload">↻ Reload</button>
+        <div class="section-heading"><div><div class="eyebrow">EVENT OPERATIONS</div><h2>Event management</h2></div><span class="section-note">Review submissions, inspect evidence and manage event decisions</span></div>
+        <nav class="event-workspace-tabs" aria-label="Event status views">
+          <button type="button" class="event-view-tab active" data-event-status="ANY">All events</button>
+          <button type="button" class="event-view-tab" data-event-status="PENDING">Pending review</button>
+          <button type="button" class="event-view-tab" data-event-status="APPROVED">Approved</button>
+          <button type="button" class="event-view-tab" data-event-status="REJECTED">Rejected</button>
+          <button type="button" class="event-view-tab" data-event-status="CANCELLED">Cancelled</button>
+        </nav>
+        <article class="panel event-register-panel">
+          <div class="event-filter-head"><div><div class="eyebrow">EVENT REGISTER</div><h3>Find an event</h3><p>Filter by host or submission date, then open a record to review its evidence and attendees.</p></div><button class="btn btn-quiet btn-small" id="eventsReload">↻ Refresh</button></div>
+          <div class="event-filters">
+            <label><span>HOST DISCORD ID</span><input id="eventHostFilter" type="search" placeholder="Filter by host ID"></label>
+            <label><span>FROM DATE</span><input id="eventFromFilter" type="date"></label>
+            <label><span>TO DATE</span><input id="eventToFilter" type="date"></label>
+            <button class="btn btn-primary btn-small" id="eventApplyFilters">Apply filters</button>
+            <button class="btn btn-quiet btn-small" id="eventClearFilters">Clear</button>
           </div>
-          <div class="table-wrap"><table><thead><tr><th>DATE</th><th>EVENT TYPE</th><th>HOST</th><th>ATTENDEES</th><th>STATUS</th></tr></thead><tbody id="eventsRows"><tr><td colspan="5" class="empty-cell">No events loaded.</td></tr></tbody></table></div>
-          <div class="directory-footer"><span id="eventsCount">No records loaded</span><div><button class="btn btn-quiet btn-small" id="eventsPrev" disabled>Previous</button><button class="btn btn-quiet btn-small" id="eventsNext" disabled>Next</button></div></div>
+          <select id="eventStatusFilter" style="display:none"><option value="ANY">All</option><option value="PENDING">Pending</option><option value="APPROVED">Approved</option><option value="REJECTED">Rejected</option><option value="CANCELLED">Cancelled</option></select>
+          <div class="event-list-meta"><span id="eventsCount">No records loaded</span><span id="eventViewHint">Showing all event records</span></div>
+          <div class="table-wrap"><table><thead><tr><th>SUBMITTED</th><th>EVENT TYPE</th><th>HOST</th><th>ATTENDEES</th><th>STATUS</th><th class="event-action-heading">REVIEW</th></tr></thead><tbody id="eventsRows"><tr><td colspan="6" class="empty-cell">Loading event records…</td></tr></tbody></table></div>
+          <div class="directory-footer"><span id="eventsPageInfo">Page 1</span><div><button class="btn btn-quiet btn-small" id="eventsPrev" disabled>Previous</button><button class="btn btn-quiet btn-small" id="eventsNext" disabled>Next</button></div></div>
+        </article>
+        <article class="panel event-detail-panel" id="eventDetailPanel" hidden>
+          <div class="event-detail-header"><div><div class="eyebrow">EVENT RECORD</div><h3 id="eventDetailTitle">Event details</h3><p id="eventDetailSubtitle">Review submission details and evidence.</p></div><button class="btn btn-quiet btn-small" id="eventDetailClose">Close ×</button></div>
+          <div class="event-detail-grid">
+            <div class="event-detail-field"><span>STATUS</span><strong id="eventDetailStatus">—</strong></div>
+            <div class="event-detail-field"><span>HOST</span><strong id="eventDetailHost">—</strong></div>
+            <div class="event-detail-field"><span>CO-HOST</span><strong id="eventDetailCohost">—</strong></div>
+            <div class="event-detail-field"><span>SUBMITTED</span><strong id="eventDetailDate">—</strong></div>
+            <div class="event-detail-field event-detail-wide"><span>NOTES</span><p id="eventDetailNotes">—</p></div>
+            <div class="event-detail-field event-detail-wide"><span>PROOF / EVIDENCE</span><a id="eventDetailProof" href="#" target="_blank" rel="noopener noreferrer">Open evidence link</a></div>
+          </div>
+          <div class="event-attendee-section"><div><h4>Attendee list</h4><p id="eventAttendeeCount">0 attendees</p></div><div id="eventAttendeeList" class="event-attendee-list"><span class="empty-cell">No attendees listed.</span></div></div>
+          <div class="event-decision-area" id="eventDecisionArea"></div>
         </article>
       </section>
       <section class="section-block" id="attendanceManagement" style="display:none">
