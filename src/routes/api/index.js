@@ -20,6 +20,9 @@ import dashboard from '../dashboard.routes.js';
 
 const router = Router();
 
+// Dashboard routes use Discord session authentication instead of the shared API key.
+router.use('/dashboard', dashboard);
+
 router.use(apiKey);
 
 router.use('/users', users);
