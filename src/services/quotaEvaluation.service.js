@@ -15,7 +15,6 @@ import {
   releaseClosingLock,
 } from './quotaPeriod.service.js';
 import { audit } from '../utils/audit.js';
-import { db } from '../db/client.js';
 import logger from '../config/logger.js';
 
 /**
