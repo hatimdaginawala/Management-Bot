@@ -24,7 +24,7 @@ export async function run({ client = null } = {}) {
           startAt: leave.start_at,
           endAt: leave.end_at,
           reason: leave.reason,
-          id: leave.id,
+          _id: leave.id,
         }, {
           title: 'Leave Ended',
           color: COLORS.INFO,
