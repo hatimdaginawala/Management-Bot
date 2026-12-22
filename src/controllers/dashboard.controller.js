@@ -5,6 +5,8 @@ import * as reportService from '../services/report.service.js';
 import * as auditRepo from '../db/repositories/auditLog.repository.js';
 import * as leaveRepo from '../db/repositories/leave.repository.js';
 import * as leaveService from '../services/leave.service.js';
+import * as noticeService from '../services/notice.service.js';
+import * as strikeService from '../services/strike.service.js';
 import * as strikeRepo from '../db/repositories/strike.repository.js';
 import * as eventService from '../services/event.service.js';
 import { NotFoundError } from '../utils/errors.js';
@@ -208,5 +210,68 @@ export async function rejectLeave(req, res) {
 
 export async function endLeave(req, res) {
   const result = await leaveService.endLeave(req.dashboardAuth.session.discordId, req.params.id, { reason: req.body.reason });
+  res.json({ success: true, data: result });
+}
+
+
+// Notices
+export async function notices(req, res) {
+  const result = await noticeService.listNotices({
+    status: req.query.status,
+    discordId: req.query.discordId,
+    type: req.query.type,
+    page: req.query.page,
+    pageSize: req.query.pageSize,
+  });
+  res.json({ success: true, data: result });
+}
+
+export async function createNotice(req, res) {
+  const result = await noticeService.createNotice(req.dashboardAuth.session.discordId, {
+    targetDiscordId: req.body.targetDiscordId,
+    type: req.body.type,
+    reason: req.body.reason,
+    startAt: req.body.startAt ? new Date(req.body.startAt) : null,
+    endAt: req.body.endAt ? new Date(req.body.endAt) : null,
+    grantsQuotaExemption: req.body.grantsQuotaExemption,
+    notes: req.body.notes,
+  });
+  res.status(201).json({ success: true, data: result });
+}
+
+export async function cancelNotice(req, res) {
+  const result = await noticeService.cancelNotice(req.dashboardAuth.session.discordId, req.params.id, { reason: req.body.reason });
+  res.json({ success: true, data: result });
+}
+
+// Strikes
+export async function activeStrikes(req, res) {
+  const result = await strikeService.getActiveStrikes(req.params.discordId);
+  res.json({ success: true, data: result });
+}
+
+export async function strikeHistory(req, res) {
+  const result = await strikeService.getStrikeHistory(req.params.discordId, { limit: req.query.limit });
+  res.json({ success: true, data: result });
+}
+
+export async function issueStrike(req, res) {
+  const result = await strikeService.issueManualStrike(req.dashboardAuth.session.discordId, {
+    targetDiscordId: req.body.targetDiscordId,
+    reason: req.body.reason,
+  });
+  res.status(201).json({ success: true, data: result });
+}
+
+export async function removeStrike(req, res) {
+  const result = await strikeService.removeStrike(req.dashboardAuth.session.discordId, req.params.id, { reason: req.body.reason });
+  res.json({ success: true, data: result });
+}
+
+export async function recoverStrike(req, res) {
+  const result = await strikeService.recoverStrike(req.dashboardAuth.session.discordId, req.params.id, {
+    reason: req.body.reason,
+    periodKey: req.body.periodKey,
+  });
   res.json({ success: true, data: result });
 }
