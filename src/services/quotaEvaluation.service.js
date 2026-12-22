@@ -6,6 +6,7 @@ import * as attendanceRepo from '../db/repositories/attendance.repository.js';
 import * as quotaResultRepo from '../db/repositories/quotaResult.repository.js';
 import * as quotaPeriodRepo from '../db/repositories/quotaPeriod.repository.js';
 import * as strikeRepo from '../db/repositories/strike.repository.js';
+import * as strikeService from './strike.service.js';
 import {
   getPeriodByKey,
   acquireClosingLock,
@@ -235,10 +236,9 @@ async function evaluateOneUser({
 
   if (status === 'MISSED') {
 
-    const { created: strikeCreated, row: strike } = await strikeRepo.ensureQuotaStrike({
-      userId: user.id,
-      discordId: user.discord_id,
-      quotaPeriodKey: period.periodKey,
+    const { created: strikeCreated, strike } = await strikeService.issueQuotaStrike({
+      user,
+      period,
       reason:
         'Missed ' + category + ' quota: required ' + policy.amount + ' ' +
         policy.metric + ', achieved ' + actual + '.',
