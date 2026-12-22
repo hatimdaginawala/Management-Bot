@@ -91,7 +91,7 @@ export async function issueManualStrike(actorId, {
   });
 
   const outcomes = await Promise.allSettled([
-const auditPromise = audit({
+    audit({
       actorId,
       action: 'strike.manual_issued',
       category: 'STRIKE',
@@ -103,7 +103,7 @@ const auditPromise = audit({
         type: 'MANUAL',
       },
       reason: reason.trim(),
-    });,
+    }),
     checkThresholdAndCreateRemoval(user),
   ]);
   const failed = outcomes.find((outcome) => outcome.status === 'rejected');
