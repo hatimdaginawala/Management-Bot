@@ -20,6 +20,7 @@
       <a class="nav active" href="#overview"><span class="nav-icon">◫</span> Dashboard</a>
       <a class="nav" href="#activity"><span class="nav-icon">⌁</span> Activity & attendance</a>
       <a class="nav" href="#members"><span class="nav-icon">♙</span> Member intelligence</a>
+      <a class="nav" href="#memberDirectory" id="memberDirectoryNav"><span class="nav-icon">♟</span> Member directory</a>
       <a class="nav" href="#reports"><span class="nav-icon">▤</span> Reports archive</a>
       <a class="nav" href="#auditSection" id="auditNav"><span class="nav-icon">⌕</span> Audit activity</a>
       <div class="sidebar-foot"><span class="live-dot"></span> Management API <span id="connectionLabel">Not connected</span></div>
@@ -67,6 +68,18 @@
           <article class="panel"><div class="panel-head"><div><h3>Quota categories</h3><p>Member distribution by category</p></div></div><div class="rank-list" id="quotaCategories"><div class="empty-cell">No data loaded.</div></div></article>
         </div>
         <div class="panel rank-panel"><div class="panel-head"><div><h3>Roblox rank distribution</h3><p>Largest rank groups in the current roster</p></div><span class="panel-tag">TOP RANKS</span></div><div class="rank-bars" id="rankBars"><div class="empty-cell">No data loaded.</div></div></div>
+      </section>
+      <section class="section-block" id="memberDirectory" style="display:none">
+        <div class="section-heading"><div><div class="eyebrow">PERSONNEL MANAGEMENT</div><h2>Member directory</h2></div><span class="section-note">Read-only member records</span></div>
+        <article class="panel">
+          <div class="directory-toolbar">
+            <input id="memberSearch" type="search" placeholder="Search Discord or Roblox username" aria-label="Search members">
+            <select id="memberStatus" aria-label="Filter member status"><option value="ACTIVE">Active</option><option value="ANY">All statuses</option><option value="INACTIVE">Inactive</option><option value="SUSPENDED">Suspended</option><option value="LEFT_ROBLOX_GROUP">Left Roblox group</option><option value="UNVERIFIED">Unverified</option></select>
+            <button class="btn btn-quiet btn-small" id="memberSearchBtn">Search</button>
+          </div>
+          <div class="table-wrap"><table><thead><tr><th>ROBLOX MEMBER</th><th>DISCORD</th><th>RANK</th><th>DATABASE ROLES</th><th>STATUS</th></tr></thead><tbody id="memberDirectoryRows"><tr><td colspan="5" class="empty-cell">Load member records to begin.</td></tr></tbody></table></div>
+          <div class="directory-footer"><span id="memberDirectoryCount">No records loaded</span><div><button class="btn btn-quiet btn-small" id="memberPrev" disabled>Previous</button><button class="btn btn-quiet btn-small" id="memberNext" disabled>Next</button></div></div>
+        </article>
       </section>
       <section class="section-block" id="reports">
         <div class="section-heading"><div><div class="eyebrow">DOCUMENTS</div><h2>Reports archive</h2></div><span class="section-note">Previously generated management reports</span></div>
