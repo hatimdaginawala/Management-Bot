@@ -161,7 +161,7 @@ A GitHub Actions run on code head `f815cfc4d9ed1834409ec9faccddaf5a4b8ae16e` com
 - All migrations applied to isolated MySQL 8.4: passed.
 - Focused MySQL integration tests: **16 passed, 0 failed**.
 
-The subsequent commit `31928ad1212bf62849696150f0eb7949f6cae97b` changes the outbox retry test fixture to use a channel notification so the test is independent of the configured DM preference. A new workflow run for that latest test-only commit was triggered; its final result must be confirmed before merge.
+The final outbox retry test uses repository-level claim, retry, and sent-state transitions so it is independent of the configured DM preference. On current branch head `c7b59d3e52ca000aae34c17feb5df03cbe7e8d94`, both the push and pull-request GitHub Actions runs completed successfully. The final suite reports **16 passed, 0 failed**.
 
 This verification is not a full end-to-end Discord test, load test, penetration test, or production database test.
 
@@ -185,7 +185,7 @@ These are documented policy questions, not silently assumed code fixes.
 
 ## 9. Merge recommendation
 
-Do not merge until the latest workflow run for the current branch head is green and the final PR diff has been reviewed. After CI passes, the branch is intended to be merged as one complete repair set through PR #1.
+The latest push and pull-request workflows are green. PR #1 remains in draft for final human review and merge approval. The branch is intended to be merged as one complete repair set through PR #1.
 
 **PR:** https://github.com/hatimdaginawala/Management-Bot/pull/1  
 **Second audit details:** [SECOND_AUDIT_REPORT.md](./SECOND_AUDIT_REPORT.md)
