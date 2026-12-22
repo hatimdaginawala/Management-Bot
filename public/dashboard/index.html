@@ -15,7 +15,7 @@
 <body>
   <div class="shell">
     <aside class="sidebar" id="sidebar">
-      <div class="brand"><img src="./24th-logo.svg" alt="24th Guard Rifles insignia"><div><strong>24TH GUARD RIFLES</strong><span>COMMAND CENTRE</span></div></div>
+      <div class="brand"><img src="./24th-logo.webp" alt="24th Guard Rifles insignia"><div><strong>24TH GUARD RIFLES</strong><span>COMMAND CENTRE</span></div></div>
       <div class="side-label">OVERVIEW</div>
       <a class="nav active" href="#overview"><span class="nav-icon">◫</span> Dashboard</a>
       <a class="nav" href="#activity"><span class="nav-icon">⌁</span> Activity & attendance</a>
@@ -31,7 +31,7 @@
       </header>
       <section class="hero" id="overview">
         <div class="hero-copy"><div class="eyebrow light">OPERATIONAL OVERVIEW</div><h2>Clarity across<br><em>every operation.</em></h2><p>A live view of attendance, events, member activity and unit administration.</p></div>
-        <div class="hero-mark"><img src="./24th-logo.svg" alt=""></div>
+        <div class="hero-mark"><img src="./24th-logo.webp" alt=""></div>
         <div class="hero-meta"><span>REPORTING PERIOD</span><strong id="periodLabel">This week</strong><span class="hero-line"></span><span>DATA SOURCE</span><strong>Management API</strong></div>
       </section>
       <section class="toolbar">
@@ -71,10 +71,10 @@
         <div class="section-heading"><div><div class="eyebrow">DOCUMENTS</div><h2>Reports archive</h2></div><span class="section-note">Previously generated management reports</span></div>
         <article class="panel reports-panel"><div class="panel-head"><div><h3>Recent reports</h3><p>Weekly, monthly and manual reports</p></div><button class="btn btn-quiet btn-small" id="reportsRefresh">↻ Reload</button></div><div class="table-wrap"><table><thead><tr><th>REPORT</th><th>PERIOD</th><th>GENERATED</th><th>STATUS</th></tr></thead><tbody id="reportsTable"><tr><td colspan="4" class="empty-cell">Connect to load the reports archive.</td></tr></tbody></table></div></article>
       </section>
-      <footer><div class="footer-brand"><img src="./24th-logo.svg" alt=""> 24TH GUARD RIFLES</div><span>Management intelligence interface · <span id="footerYear"></span></span><span>Authorised personnel only</span></footer>
+      <footer><div class="footer-brand"><img src="./24th-logo.webp" alt=""> 24TH GUARD RIFLES</div><span>Management intelligence interface · <span id="footerYear"></span></span><span>Authorised personnel only</span></footer>
     </main>
   </div>
-  <div class="modal-backdrop" id="apiModal"><form class="api-modal" id="apiForm"><div class="modal-mark"><img src="./24th-logo.svg" alt=""></div><div class="eyebrow">SECURE CONNECTION</div><h2>Connect management API</h2><p>This dashboard reads the existing management API. Enter the API base URL and your API key. The key is kept in this browser session and is never embedded in the source code.</p><label>API BASE URL<input id="apiBase" type="url" placeholder="https://your-server.example.com" required></label><label>API KEY<input id="apiKey" type="password" placeholder="Enter X-API-Key" required autocomplete="current-password"></label><div class="modal-error" id="connectError"></div><button class="btn btn-primary connect-btn" type="submit">Connect dashboard <span>→</span></button><small>API requests use HTTPS when your server supports it. Do not share this browser session.</small></form></div>
+  <div class="modal-backdrop" id="apiModal"><form class="api-modal" id="apiForm"><div class="modal-mark"><img src="./24th-logo.webp" alt=""></div><div class="eyebrow">SECURE CONNECTION</div><h2>Connect management API</h2><p>This dashboard reads the existing management API. Enter the API base URL and your API key. The key is kept in this browser session and is never embedded in the source code.</p><label>API BASE URL<input id="apiBase" type="url" placeholder="https://your-server.example.com" required></label><label>API KEY<input id="apiKey" type="password" placeholder="Enter X-API-Key" required autocomplete="current-password"></label><div class="modal-error" id="connectError"></div><button class="btn btn-primary connect-btn" type="submit">Connect dashboard <span>→</span></button><small>API requests use HTTPS when your server supports it. Do not share this browser session.</small></form></div>
   <div class="toast" id="toast" role="status"></div>
 </body>
 </html>
