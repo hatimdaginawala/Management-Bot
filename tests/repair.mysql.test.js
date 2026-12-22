@@ -7,6 +7,8 @@ import * as attendanceRepo from '../src/db/repositories/attendance.repository.js
 import * as leaveRepo from '../src/db/repositories/leave.repository.js';
 import * as eventService from '../src/services/event.service.js';
 import { evaluatePeriod } from '../src/services/quotaEvaluation.service.js';
+import { issueQuotaStrike } from '../src/services/strike.service.js';
+import * as removalRequestService from '../src/services/removalRequest.service.js';
 
 const runId = Date.now().toString(36);
 let eventTypeId;
@@ -191,4 +193,104 @@ test('quota dry-run calculates results without writing quota results, strikes or
   assert.equal(quotaRows.length, 0);
   assert.equal(strikeRows.length, 0);
   assert.equal(period.status, 'OPEN');
+});
+
+test('quota strike threshold creates one removal request and removal application is atomic', async () => {
+  const user = await makeUser('removal-flow', { quotaCategory: 'STAFF' });
+  await db('strikes').insert([
+    {
+      user_id: user.id,
+      discord_id: user.discord_id,
+      type: 'MANUAL',
+      reason: 'first test strike',
+      issued_by: 'test-admin',
+      status: 'ACTIVE',
+    },
+    {
+      user_id: user.id,
+      discord_id: user.discord_id,
+      type: 'MANUAL',
+      reason: 'second test strike',
+      issued_by: 'test-admin',
+      status: 'ACTIVE',
+    },
+  ]);
+
+  const period = { periodKey: '2099-W02' };
+  const first = await issueQuotaStrike({
+    user,
+    period,
+    reason: 'missed test quota',
+  });
+  const second = await issueQuotaStrike({
+    user,
+    period,
+    reason: 'retry test quota',
+  });
+  assert.equal(first.created, true);
+  assert.equal(second.created, false);
+
+  const strikesBeforeRemoval = await db('strikes').where({
+    user_id: user.id,
+    status: 'ACTIVE',
+  });
+  assert.equal(strikesBeforeRemoval.length, 3);
+
+  const pending = await db('removal_requests').where({
+    user_id: user.id,
+    status: 'PENDING',
+  });
+  assert.equal(pending.length, 1);
+
+  const roleKey = 'repair-' + runId;
+  const [roleId] = await db('roles').insert({
+    key: roleKey,
+    name: 'Repair Test Role',
+    description: 'Integration fixture',
+    permissions: JSON.stringify([]),
+    priority: 1,
+    quota_category: 'STAFF',
+    kind: 'CUSTOM',
+    is_permanent: false,
+    is_editable: true,
+    is_deletable: true,
+    active: true,
+    created_by: 'test',
+  });
+  await db('role_assignments').insert({
+    user_id: user.id,
+    discord_id: user.discord_id,
+    role_id: roleId,
+    role_key: roleKey,
+    assigned_by: 'test',
+    active: true,
+  });
+
+  const effectiveAt = new Date(Date.now() + 4 * 86_400_000);
+  await removalRequestService.approveRemoval('test-admin', pending[0].id, {
+    effectiveAt,
+    reason: 'integration approval',
+  });
+  await db('removal_requests')
+    .where({ id: pending[0].id })
+    .update({ removal_effective_at: new Date(Date.now() - 1000) });
+
+  const applied = await removalRequestService.applyRemoval(pending[0].id, {
+    actorId: 'test-system',
+  });
+  assert.equal(applied.applied, true);
+
+  const savedUser = await db('users').where({ id: user.id }).first();
+  const savedRole = await db('role_assignments').where({
+    user_id: user.id,
+    role_id: roleId,
+  }).first();
+  const savedStrikes = await db('strikes').where({ user_id: user.id, status: 'ACTIVE' });
+  const savedRequest = await db('removal_requests').where({ id: pending[0].id }).first();
+
+  assert.equal(savedUser.status, 'LEFT_ROBLOX_GROUP');
+  assert.equal(savedUser.quota_category, 'NONE');
+  assert.equal(Boolean(savedRole.active), false);
+  assert.equal(savedStrikes.length, 0);
+  assert.ok(savedRequest.applied_at);
 });
