@@ -248,11 +248,10 @@ export async function historyForDiscordId(discordId, { page = 1, pageSize = 50 }
  */
 export async function countActiveForUserInRange(userId, { from, to }) {
   return withDbErrors(async () => {
-    const [row] = await db('attendance')
-      .where({ user_id: userId, active: true })
-      .where('event_at', '>=', from)
-      .where('event_at', '<', to)
-      .count({ count: '*' });
+    const q = db('attendance').where({ user_id: userId, active: true });
+    if (from) q.where('event_at', '>=', from);
+    if (to) q.where('event_at', '<', to);
+    const [row] = await q.count({ count: '*' });
     return Number(row.count);
   }, { ...CTX, method: 'countActiveForUserInRange' });
 }
