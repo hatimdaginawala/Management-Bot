@@ -57,6 +57,8 @@ export async function members(req, res) {
     status: req.query.status,
     roleKey: req.query.roleKey,
     quotaCategory: req.query.quotaCategory,
+    hasStrikes: req.query.hasStrikes === undefined ? undefined : req.query.hasStrikes === 'true',
+    onLeave: req.query.onLeave === undefined ? undefined : req.query.onLeave === 'true',
     search: req.query.search,
     page: req.query.page,
     pageSize: req.query.pageSize,
