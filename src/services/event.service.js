@@ -471,7 +471,7 @@ export async function updateEvent(actorDiscordId, eventId, patch) {
   const updates = {};
   if (patch.proofUrl !== undefined) {
     const proofUrl = String(patch.proofUrl).trim();
-    if (!/^https?:\\/\\//i.test(proofUrl)) {
+    if (!/^https?:\/\//i.test(proofUrl)) {
       throw new ValidationError('Proof URL must start with http:// or https://');
     }
     updates.proofUrl = proofUrl;
