@@ -189,6 +189,10 @@ export async function acquireClosingLock(key) {
   return attachPolicies(period);
 }
 
+export async function reopenStaleClosingLock(key, staleBefore) {
+  return quotaPeriodRepo.reopenStaleClosingLock(key, staleBefore);
+}
+
 export async function releaseClosingLock(key) {
   return quotaPeriodRepo.releaseClosingLock(key);
 }
