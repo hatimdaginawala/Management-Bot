@@ -31,6 +31,18 @@ router.post('/leaves/:id/approve', requireDashboardPermission('leave.approve'), 
 router.post('/leaves/:id/reject', requireDashboardPermission('leave.reject'), asyncHandler(ctrl.rejectLeave));
 router.post('/leaves/:id/end', requireDashboardPermission('leave.manage'), asyncHandler(ctrl.endLeave));
 
+// Notices
+router.get('/notices', requireDashboardPermission('notice.view'), asyncHandler(ctrl.notices));
+router.post('/notices', requireDashboardPermission('notice.create'), asyncHandler(ctrl.createNotice));
+router.post('/notices/:id/cancel', requireDashboardPermission('notice.manage'), asyncHandler(ctrl.cancelNotice));
+
+// Strikes
+router.get('/strikes/:discordId', requireDashboardPermission('strikes.view'), asyncHandler(ctrl.activeStrikes));
+router.get('/strikes/:discordId/history', requireDashboardPermission('strikes.view'), asyncHandler(ctrl.strikeHistory));
+router.post('/strikes/issue', requireDashboardPermission('strikes.issue'), asyncHandler(ctrl.issueStrike));
+router.post('/strikes/:id/remove', requireDashboardPermission('strikes.remove'), asyncHandler(ctrl.removeStrike));
+router.post('/strikes/:id/recover', requireDashboardPermission('strikes.manage'), asyncHandler(ctrl.recoverStrike));
+
 router.get('/overview', requireDashboardPermission('statistics.view'), asyncHandler(ctrl.overview));
 router.get('/reports', requireDashboardPermission('reports.view'), asyncHandler(ctrl.reports));
 router.get('/audit', requireDashboardPermission('audit.view'), asyncHandler(ctrl.audit));
