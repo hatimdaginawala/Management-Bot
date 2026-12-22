@@ -14,9 +14,9 @@ export async function findById(id) {
  * Return all active assignments for a user, each joined with its role.
  * Row shape: { ...assignment fields..., role_* fields from roles }.
  */
-export async function findActiveForUser(userId) {
+export async function findActiveForUser(userId, trx = db) {
   return withDbErrors(async () => {
-    const rows = await db('role_assignments as ra')
+    const rows = await trx('role_assignments as ra')
       .leftJoin('roles as r', 'r.id', 'ra.role_id')
       .where('ra.user_id', userId)
       .where('ra.active', true)
@@ -135,9 +135,9 @@ export async function ensureActive(data) {
  * Deactivate an active assignment.
  * Returns the number of rows affected (0 or 1).
  */
-export async function deactivate(userId, roleId, { removedBy = 'system', reason = null } = {}) {
+export async function deactivate(userId, roleId, { removedBy = 'system', reason = null } = {}, trx = db) {
   return withDbErrors(async () => {
-    const affected = await db('role_assignments')
+    const affected = await trx('role_assignments')
       .where({ user_id: userId, role_id: roleId, active: true })
       .update({
         active: false,
