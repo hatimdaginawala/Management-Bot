@@ -3,3 +3,5 @@
 
 /* Module navigation: only the selected page is rendered in the content flow. */
 .page-hidden{display:none!important}
+
+.inline-check{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:10px}.inline-check input{accent-color:var(--red2)}
