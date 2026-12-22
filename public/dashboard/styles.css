@@ -7,3 +7,56 @@
 .inline-check{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:10px}.inline-check input{accent-color:var(--red2)}
 
 .permission-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.permission-group{padding:13px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.02)}.permission-group strong{display:block;margin-bottom:9px;color:var(--text);font-size:11px}.permission-group div{display:flex;flex-wrap:wrap;gap:6px}.permission-group span{padding:4px 7px;border-radius:5px;background:rgba(255,255,255,.05);color:var(--muted);font-size:10px}
+
+/* Refined dashboard visual system */
+:root{--bg:#0b1118;--surface:#111b26;--surface2:#172433;--line:#263747;--text:#e8eef4;--muted:#91a1b1;--red:#b64b55;--red2:#e2767e;--gold:#d7ad67;--green:#55b58a;--blue:#75a9d6;--radius:14px}
+body{background:radial-gradient(ellipse at 85% -15%,#1a2a3b 0,transparent 42%),var(--bg);color:var(--text)}
+.sidebar{background:#0d151f;border-color:#203040}
+.nav{font-size:12px;padding:11px 12px;border:1px solid transparent}
+.nav:hover{background:#172635;border-color:#2b4052}.nav.active{background:#1b2c3b;box-shadow:inset 3px 0 #d0a15d;color:#fff}
+.topbar{border-color:#223342}.topbar h1{font-size:23px}
+.panel,.kpi{background:linear-gradient(155deg,rgba(23,36,50,.98),rgba(15,25,36,.98));border-color:#2a3b4b;box-shadow:0 8px 24px #00000018}
+.panel{padding:21px}.panel-head{align-items:center}.panel h3{font-size:14px}.panel-head p{font-size:10px;line-height:1.55}
+.btn{border-radius:8px;min-height:36px;padding:9px 13px;transition:background .16s,border-color .16s,transform .16s}
+.btn:active{transform:translateY(1px)}.btn-primary{background:#a9434d;border-color:#a9434d}.btn-primary:hover{background:#c45b65;border-color:#c45b65}
+.btn-quiet{background:#182635;border-color:#304456;color:#dce6ee}.btn-quiet:hover{background:#213547;border-color:#49647b}
+.directory-toolbar{gap:12px;margin:16px 0 12px}
+.directory-toolbar input,.directory-toolbar select,.directory-toolbar textarea,.permission-search,.date-field input{background:#0d1721;border:1px solid #34495b;border-radius:9px;color:#e9f0f6;padding:11px 13px;font:500 12px "DM Sans",sans-serif;min-height:42px;outline:none;transition:border-color .15s,box-shadow .15s}
+.directory-toolbar input:focus,.directory-toolbar select:focus,.directory-toolbar textarea:focus,.permission-search:focus,.date-field input:focus{border-color:#75a9d6;box-shadow:0 0 0 3px #75a9d622}
+.directory-toolbar input::placeholder,.directory-toolbar textarea::placeholder{color:#718394}
+.directory-toolbar input{min-width:190px;flex:1}.directory-toolbar select{min-width:170px;cursor:pointer}
+.directory-toolbar textarea{width:100%;resize:vertical;min-height:84px}
+.directory-toolbar button{white-space:nowrap}
+.directory-toolbar .inline-check{padding:9px 12px;border:1px solid #304456;border-radius:9px;background:#13202d}
+.inline-check{font-size:11px;color:#c3d0dc;cursor:pointer}
+.inline-check input{appearance:none;width:17px;height:17px;min-width:17px;min-height:17px;margin:0;border:1px solid #617487;border-radius:5px;background:#0d1721;display:grid;place-content:center;cursor:pointer}
+.inline-check input:checked{background:#3b8b70;border-color:#3b8b70}
+.inline-check input:checked:after{content:"";width:8px;height:4px;border-left:2px solid white;border-bottom:2px solid white;transform:rotate(-45deg);margin-top:-2px}
+.status-badge{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border-radius:999px;font-size:9px;font-weight:700;letter-spacing:.45px;border:1px solid transparent;white-space:nowrap}
+.status-badge:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.status-badge.success{color:#83d6b0;background:#15372d;border-color:#285d49}
+.status-badge.warning{color:#f0c879;background:#3a2d18;border-color:#67502a}
+.status-badge.danger{color:#f08b91;background:#3d2027;border-color:#71343d}
+.status-badge.neutral{color:#aab8c5;background:#202e3b;border-color:#35495a}
+.panel-tag{border:0;background:#243443;color:#b9c8d5;border-radius:999px;padding:5px 9px;font-size:9px}
+td{font-size:11px;color:#d6e0e8;padding:13px 9px}th{font-size:9px;color:#8fa2b3;padding:11px 9px}
+tbody tr{transition:background .12s}tbody tr:hover{background:#ffffff06}
+.directory-footer{border-top:1px solid #263747;margin-top:8px;padding-top:14px}
+.directory-footer .btn:disabled{opacity:.38;cursor:not-allowed}
+.section-heading h2{font-size:22px}.section-block{padding-top:30px}
+.permission-picker{position:relative;flex:1 1 100%;min-width:240px}
+.permission-picker-trigger{width:100%;display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:10px 13px;border:1px solid #34495b;border-radius:9px;background:#0d1721;color:#dce6ee;font:500 12px "DM Sans",sans-serif;text-align:left;cursor:pointer}
+.permission-picker-trigger:hover{border-color:#75a9d6}.picker-count{font-size:10px;color:#8fb8d8;background:#1b3042;padding:5px 8px;border-radius:20px}
+.permission-picker-menu{display:none;position:absolute;z-index:12;top:calc(100% + 7px);left:0;right:0;max-height:360px;overflow:auto;padding:12px;background:#101c28;border:1px solid #3a5063;border-radius:11px;box-shadow:0 18px 48px #0009}
+.permission-picker.open .permission-picker-menu{display:block}.permission-search{width:100%;margin-bottom:12px}
+.permission-option-group{padding:7px 0 10px;border-bottom:1px solid #273b4c}.permission-option-group:last-child{border:0}
+.permission-option-group>strong{display:block;color:#d2a967;font-size:10px;letter-spacing:.8px;text-transform:uppercase;margin:4px 0 8px}
+.permission-option{display:flex;align-items:center;gap:10px;padding:8px;border-radius:7px;cursor:pointer}
+.permission-option:hover{background:#1b2d3d}
+.permission-option input{appearance:none;width:16px;height:16px;min-width:16px;border:1px solid #617487;border-radius:4px;background:#0c1721;display:grid;place-content:center;margin:0}
+.permission-option input:checked{background:#39886d;border-color:#39886d}.permission-option input:checked:after{content:"✓";font-size:11px;color:#fff}
+.permission-option span{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.permission-option b{font-size:11px;color:#dce6ee;font-weight:600}.permission-option code{font-size:9px;color:#91a9bc}
+.permission-option[hidden]{display:none}
+.permission-group{background:#12202c;border-color:#2a3f50}.permission-group span{background:#1b2d3c;color:#b8c8d6;border:1px solid #2d4355}
+@media(max-width:760px){.panel{padding:16px}.permission-picker-menu{max-height:300px}}
