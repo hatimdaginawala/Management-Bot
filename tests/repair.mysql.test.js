@@ -7,6 +7,7 @@ import * as attendanceRepo from '../src/db/repositories/attendance.repository.js
 import * as leaveRepo from '../src/db/repositories/leave.repository.js';
 import * as eventService from '../src/services/event.service.js';
 import { evaluatePeriod } from '../src/services/quotaEvaluation.service.js';
+import * as quotaPeriodService from '../src/services/quotaPeriod.service.js';
 import { issueQuotaStrike } from '../src/services/strike.service.js';
 import * as removalRequestService from '../src/services/removalRequest.service.js';
 import * as roleAssignmentRepo from '../src/db/repositories/roleAssignment.repository.js';
@@ -482,4 +483,27 @@ test('retrying a closed quota period repairs a missing successor period', async 
   assert.ok(successor, 'successor period should be created on retry');
   assert.equal(successor.status, 'OPEN');
   assert.ok(periodId);
+});
+
+
+test('a stale quota worker cannot release a lock acquired by a newer worker', async () => {
+  const periodKey = '2099-W42';
+  await db('quota_periods').insert({
+    period_key: periodKey,
+    start_at: new Date('2099-10-12T00:00:00.000Z'),
+    end_at: new Date('2099-10-19T00:00:00.000Z'),
+    status: 'OPEN',
+  });
+  const first = await quotaPeriodService.acquireClosingLock(periodKey);
+  assert.ok(first?.closingToken);
+  await quotaPeriodService.reopenStaleClosingLock(periodKey, new Date(Date.now() + 60_000));
+  const second = await quotaPeriodService.acquireClosingLock(periodKey);
+  assert.ok(second?.closingToken);
+  assert.notEqual(first.closingToken, second.closingToken);
+
+  assert.equal(await quotaPeriodService.releaseClosingLock(periodKey, first.closingToken), false);
+  const stillOwned = await db('quota_periods').where({ period_key: periodKey }).first();
+  assert.equal(stillOwned.status, 'CLOSING');
+  assert.equal(stillOwned.closing_token, second.closingToken);
+  assert.equal(await quotaPeriodService.releaseClosingLock(periodKey, second.closingToken), true);
 });
