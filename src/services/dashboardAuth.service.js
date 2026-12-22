@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import config from '../config/index.js';
 import * as userRepo from '../db/repositories/user.repository.js';
+import * as sessionRepo from '../db/repositories/dashboardSession.repository.js';
 import * as permissionService from './permission.service.js';
 
 const COOKIE = '24gr_session';
@@ -20,11 +21,11 @@ function oauthConfig() {
 function sign(value) {
   return crypto.createHmac('sha256', config.session.secret).update(value).digest('base64url');
 }
-function encode(payload) {
+function encodeState(payload) {
   const body = Buffer.from(JSON.stringify(payload)).toString('base64url');
   return body + '.' + sign(body);
 }
-function decode(token) {
+function decodeState(token) {
   if (!token || typeof token !== 'string') return null;
   const [body, signature] = token.split('.');
   if (!body || !signature) return null;
@@ -33,32 +34,37 @@ function decode(token) {
   if (expected.length !== actual.length || !crypto.timingSafeEqual(expected, actual)) return null;
   try {
     const payload = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
-    if (!payload.exp || payload.exp <= Math.floor(Date.now() / 1000)) return null;
-    return payload;
+    return payload.exp > Math.floor(Date.now() / 1000) ? payload : null;
   } catch { return null; }
 }
 function cookieOptions(maxAge) {
   return { httpOnly: true, secure: config.isProduction, sameSite: 'lax', path: '/', maxAge };
 }
 function parseCookies(header = '') {
-  return Object.fromEntries(header.split(';').map((part) => {
+  const result = {};
+  for (const part of header.split(';')) {
     const index = part.indexOf('=');
-    return index < 0 ? ['', ''] : [part.slice(0, index).trim(), decodeURIComponent(part.slice(index + 1).trim())];
-  }).filter(([key]) => key));
+    if (index < 0) continue;
+    const key = part.slice(0, index).trim();
+    try { result[key] = decodeURIComponent(part.slice(index + 1).trim()); } catch { /* ignore malformed cookie */ }
+  }
+  return result;
 }
-export function getSession(req) {
+export async function getSession(req) {
   const token = parseCookies(req.headers.cookie)[COOKIE];
-  const payload = decode(token);
-  return payload?.discordId ? payload : null;
+  if (!token || !/^[A-Za-z0-9_-]{40,100}$/.test(token)) return null;
+  return sessionRepo.findValid(token);
 }
-export function clearSession(res) {
+export async function clearSession(req, res) {
+  const token = parseCookies(req.headers.cookie)[COOKIE];
+  if (token) await sessionRepo.destroy(token);
   res.clearCookie(COOKIE, { httpOnly: true, secure: config.isProduction, sameSite: 'lax', path: '/' });
   res.clearCookie(STATE_COOKIE, { httpOnly: true, secure: config.isProduction, sameSite: 'lax', path: '/' });
 }
 export function beginDiscordLogin(res) {
   const oauth = oauthConfig();
   const state = crypto.randomBytes(32).toString('base64url');
-  res.cookie(STATE_COOKIE, encode({ value: state, exp: Math.floor(Date.now() / 1000) + STATE_SECONDS }), cookieOptions(STATE_SECONDS * 1000));
+  res.cookie(STATE_COOKIE, encodeState({ value: state, exp: Math.floor(Date.now() / 1000) + STATE_SECONDS }), cookieOptions(STATE_SECONDS * 1000));
   const params = new URLSearchParams({
     client_id: oauth.clientId,
     redirect_uri: oauth.redirectUri,
@@ -82,7 +88,7 @@ async function discordRequest(url, options = {}) {
 export async function completeDiscordLogin(req, res) {
   const oauth = oauthConfig();
   const cookies = parseCookies(req.headers.cookie);
-  const state = decode(cookies[STATE_COOKIE]);
+  const state = decodeState(cookies[STATE_COOKIE]);
   if (!state || !req.query.state || state.value !== req.query.state) {
     const error = new Error('OAuth state validation failed. Please try signing in again.');
     error.statusCode = 400;
@@ -119,7 +125,6 @@ export async function completeDiscordLogin(req, res) {
     error.statusCode = 401;
     throw error;
   }
-  // Verify membership using the OAuth-authorized current-user guild-member endpoint.
   const memberResponse = await fetch('https://discord.com/api/v10/users/@me/guilds/' + config.discord.guildId + '/member', {
     headers: { Authorization: 'Bearer ' + token.access_token },
   });
@@ -139,27 +144,25 @@ export async function completeDiscordLogin(req, res) {
     error.statusCode = 403;
     throw error;
   }
-  const permissions = await permissionService.getEffectivePermissionsArray(user.id);
-  const assignments = await permissionService.getUserRolesSummary(user.id);
-  const payload = {
-    discordId: identity.id,
-    userId: user.id,
+  const tokenValue = crypto.randomBytes(32).toString('base64url');
+  const identitySnapshot = {
     username: identity.username,
     globalName: identity.global_name || null,
     avatar: identity.avatar || null,
-    exp: Math.floor(Date.now() / 1000) + SESSION_SECONDS,
   };
-  res.cookie(COOKIE, encode(payload), cookieOptions(SESSION_SECONDS * 1000));
+  const expiresAt = new Date(Date.now() + SESSION_SECONDS * 1000);
+  await sessionRepo.create({ token: tokenValue, discordId: identity.id, identity: identitySnapshot, expiresAt });
+  res.cookie(COOKIE, tokenValue, cookieOptions(SESSION_SECONDS * 1000));
   res.clearCookie(STATE_COOKIE, { httpOnly: true, secure: config.isProduction, sameSite: 'lax', path: '/' });
-  return { user, identity, permissions, roles: assignments };
+  return { user, identity, expiresAt };
 }
 export async function getAuthenticatedUser(req) {
-  const session = getSession(req);
+  const session = await getSession(req);
   if (!session) return null;
   const user = await userRepo.findByDiscordId(session.discordId);
   if (!user || user.status !== 'ACTIVE') return null;
   const permissions = await permissionService.getEffectivePermissionsArray(user.id);
   const roles = await permissionService.getUserRolesSummary(user.id);
-  return { session, user, permissions, roles };
+  return { session: { discordId: session.discordId, ...session.identity }, user, permissions, roles };
 }
 export function sessionDurationSeconds() { return SESSION_SECONDS; }
