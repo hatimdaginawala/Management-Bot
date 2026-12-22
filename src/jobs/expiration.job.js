@@ -1,6 +1,7 @@
 import * as leaveRepo from '../db/repositories/leave.repository.js';
 import * as noticeService from '../services/notice.service.js';
 import * as verificationRepo from '../db/repositories/verification.repository.js';
+import * as userRepo from '../db/repositories/user.repository.js';
 import { dmLeaveUser } from '../bot/utils/leaveDm.js';
 import { COLORS } from '../bot/embedBuilders.js';
 import logger from '../config/logger.js';
@@ -38,13 +39,14 @@ export async function run({ client = null } = {}) {
 
   // ---------- Verifications ----------
   const verificationsExpired = await verificationRepo.expireDue(now);
+  const quotaExemptionsExpired = await userRepo.expireQuotaExemptions(now);
 
-  if (leavesExpired || noticesExpired || verificationsExpired) {
+  if (leavesExpired || noticesExpired || verificationsExpired || quotaExemptionsExpired) {
     logger.info(
-      { leavesExpired, noticesExpired, verificationsExpired },
+      { leavesExpired, noticesExpired, verificationsExpired, quotaExemptionsExpired },
       'Expiration sweep complete'
     );
   }
 
-  return { leavesExpired, noticesExpired, verificationsExpired };
+  return { leavesExpired, noticesExpired, verificationsExpired, quotaExemptionsExpired };
 }
