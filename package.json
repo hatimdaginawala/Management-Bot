@@ -18,7 +18,8 @@
     "db:rollback": "knex --knexfile knexfile.js migrate:rollback",
     "db:status": "knex --knexfile knexfile.js migrate:list",
     "db:seed": "knex --knexfile knexfile.js seed:run",
-    "test:mysql": "node --test tests/repair.mysql.test.js"
+    "test:mysql": "node --test tests/repair.mysql.test.js",
+    "rbac:report": "node scripts/reportRbac.js"
   },
   "dependencies": {
     "axios": "^1.7.7",
