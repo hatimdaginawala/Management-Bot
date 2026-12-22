@@ -159,6 +159,7 @@ export async function attendance(req, res) {
     from: req.query.from ? new Date(req.query.from) : undefined,
     to: req.query.to ? new Date(req.query.to) : undefined,
     includeInactive: req.query.includeInactive === 'true',
+    active: req.query.active === undefined ? undefined : req.query.active === 'true',
     page: req.query.page,
     pageSize: req.query.pageSize,
   });
