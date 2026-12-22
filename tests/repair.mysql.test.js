@@ -565,11 +565,11 @@ test('voluntary departure preserves a validated requested effective date', async
   assert.equal(new Date(request.removal_effective_at).getTime(), effectiveAt.getTime());
 
   await assert.rejects(
-    removalRequestService.createVoluntary(user.discord_id + '-missing', {
+    removalRequestService.createVoluntary(user.discord_id, {
       reason: 'Past date should fail',
       effectiveAt: new Date(Date.now() - 60_000),
     }),
-    /User/
+    /past/
   );
 });
 
