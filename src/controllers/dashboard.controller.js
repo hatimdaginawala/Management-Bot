@@ -3,16 +3,20 @@ import * as userService from '../services/user.service.js';
 import * as attendanceService from '../services/attendance.service.js';
 import * as reportService from '../services/report.service.js';
 import * as auditRepo from '../db/repositories/auditLog.repository.js';
+import * as leaveRepo from '../db/repositories/leave.repository.js';
+import * as strikeRepo from '../db/repositories/strike.repository.js';
 
 export async function me(req, res) {
   const discordId = req.dashboardAuth.session.discordId;
-  const [stats, profile, history, attendance] = await Promise.all([
+  const [stats, profile, history, attendance, leaves, strikes] = await Promise.all([
     statisticsService.userStats(discordId),
     userService.getMemberProfile(discordId),
     userService.getMemberHistory(discordId, { limit: 30 }),
     attendanceService.getAttendanceHistory(discordId, { page: 1, pageSize: 12 }),
+    leaveRepo.list({ discordId, page: 1, pageSize: 12 }),
+    strikeRepo.historyForUser(discordId, { limit: 12 }),
   ]);
-  res.json({ success: true, data: { stats, profile, history, attendance } });
+  res.json({ success: true, data: { stats, profile, history, attendance, leaves, strikes } });
 }
 export async function overview(req, res) {
   const kind = ['daily', 'weekly', 'monthly'].includes(req.query.period) ? req.query.period : 'weekly';
