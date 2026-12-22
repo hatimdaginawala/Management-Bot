@@ -1,4 +1,6 @@
 import express from 'express';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import helmet from 'helmet';
 import cors from 'cors';
 import rateLimit from 'express-rate-limit';
@@ -12,6 +14,9 @@ export function createApp() {
   const app = express();
 
   app.set('trust proxy', 1);
+
+  const __dirname = path.dirname(fileURLToPath(import.meta.url));
+  app.use('/dashboard', express.static(path.resolve(__dirname, '../public/dashboard'), { index: 'index.html' }));
 
   app.use(helmet());
   app.use(
