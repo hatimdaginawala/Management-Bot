@@ -49,6 +49,11 @@ router.patch('/roles/:key', requireDashboardPermission('roles.edit'), asyncHandl
 router.post('/roles/assign', requireDashboardPermission('roles.assign'), asyncHandler(ctrl.assignRole));
 router.post('/roles/remove', requireDashboardPermission('roles.assign'), asyncHandler(ctrl.removeRole));
 
+// Removal request review
+router.get('/removals', requireDashboardPermission('removal.view'), asyncHandler(ctrl.removalRequests));
+router.post('/removals/:id/approve', requireDashboardPermission('removal.approve'), asyncHandler(ctrl.approveRemovalRequest));
+router.post('/removals/:id/dismiss', requireDashboardPermission('removal.dismiss'), asyncHandler(ctrl.dismissRemovalRequest));
+
 router.get('/overview', requireDashboardPermission('statistics.view'), asyncHandler(ctrl.overview));
 router.get('/reports', requireDashboardPermission('reports.view'), asyncHandler(ctrl.reports));
 router.get('/audit', requireDashboardPermission('audit.view'), asyncHandler(ctrl.audit));
