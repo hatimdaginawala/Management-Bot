@@ -21,6 +21,18 @@ const MAX_ATTENDEES = 200;
 const DEFAULT_COOLDOWN_MINUTES = 5;
 const DEFAULT_APPROVAL_REQUIRED = true;
 
+function validateProofUrl(value) {
+  let parsed;
+  try {
+    parsed = new URL(String(value).trim());
+  } catch {
+    throw new ValidationError('Proof URL must be a valid absolute HTTP or HTTPS URL.');
+  }
+  if (!['http:', 'https:'].includes(parsed.protocol) || !parsed.hostname || parsed.username || parsed.password) {
+    throw new ValidationError('Proof URL must use HTTP or HTTPS, include a hostname, and not contain credentials.');
+  }
+}
+
 // ============================================================
 //  Settings helpers
 // ============================================================
@@ -197,9 +209,7 @@ export async function createEvent(actorDiscordId, payload) {
   if (!proofUrl || typeof proofUrl !== 'string') {
     throw new ValidationError('Proof URL is required.');
   }
-  if (!/^https?:\/\//i.test(proofUrl.trim())) {
-    throw new ValidationError('Proof URL must start with http:// or https://');
-  }
+  validateProofUrl(proofUrl);
   if (!Array.isArray(rawAttendees) || rawAttendees.length === 0) {
     throw new ValidationError('At least one attendee is required.');
   }
