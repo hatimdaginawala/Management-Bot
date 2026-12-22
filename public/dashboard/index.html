@@ -161,6 +161,7 @@
         </article>
         <article class="panel leave-queue-panel" id="leaveQueuePanel" style="display:none;margin-top:14px">
           <div class="panel-head"><div><div class="eyebrow">REVIEW WORKSPACE</div><h3>Leave register</h3><p>Review pending requests and inspect historical decisions.</p></div><button class="btn btn-quiet btn-small" id="leaveReload">↻ Refresh register</button></div>
+          <select id="leaveStatusFilter" hidden><option value="PENDING">Pending</option><option value="APPROVED">Approved</option><option value="REJECTED">Rejected</option><option value="EXPIRED">Expired</option><option value="CANCELLED">Cancelled</option><option value="ANY">All</option></select>
           <nav class="module-tabs" aria-label="Leave request status">
             <button type="button" class="module-tab active" data-leave-status="PENDING">Pending</button>
             <button type="button" class="module-tab" data-leave-status="APPROVED">Approved</button>
@@ -197,6 +198,7 @@
         </article>
         <article class="panel notice-list-panel" id="noticeListPanel" style="margin-top:14px">
           <div class="panel-head"><div><div class="eyebrow">NOTICE REGISTER</div><h3>Issued notices</h3><p>Search and review active, expired and cancelled notices.</p></div><button class="btn btn-quiet btn-small" id="noticesReload">↻ Refresh register</button></div>
+          <select id="noticeStatusFilter" hidden><option value="ACTIVE">Active</option><option value="EXPIRED">Expired</option><option value="CANCELLED">Cancelled</option><option value="ANY">All</option></select>
           <nav class="module-tabs" aria-label="Notice status">
             <button type="button" class="module-tab active" data-notice-status="ACTIVE">Active</button>
             <button type="button" class="module-tab" data-notice-status="EXPIRED">Expired</button>
