@@ -156,7 +156,7 @@ export async function countByTypeInRange({ from, to }) {
     const rows = await db('events')
       .where('status', 'APPROVED')
       .where('created_at', '>=', from)
-      .where('created_at', '<=', to)
+      .where('created_at', '<', to)
       .groupBy('event_type_key')
       .select('event_type_key')
       .count({ count: '*' });
@@ -168,7 +168,7 @@ export async function countByStatusInRange({ from, to }) {
   return withDbErrors(async () => {
     const rows = await db('events')
       .where('created_at', '>=', from)
-      .where('created_at', '<=', to)
+      .where('created_at', '<', to)
       .groupBy('status')
       .select('status')
       .count({ count: '*' });
@@ -183,7 +183,7 @@ export async function topHostsInRange({ from, to, limit = 10 }) {
     const rows = await db('events')
       .where('status', 'APPROVED')
       .where('created_at', '>=', from)
-      .where('created_at', '<=', to)
+      .where('created_at', '<', to)
       .groupBy('host_discord_id')
       .select('host_discord_id')
       .select(db.raw('MIN(host_discord_username) as host_discord_username'))
