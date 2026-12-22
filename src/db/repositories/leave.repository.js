@@ -24,7 +24,7 @@ export async function findActiveForDiscordId(discordId) {
     const row = await db('leaves')
       .where({ discord_id: discordId, status: 'APPROVED' })
       .where('start_at', '<=', now)
-      .where('end_at', '>=', now)
+      .where('end_at', '>', now)
       .first();
     return convertRow(row);
   }, { ...CTX, method: 'findActiveForDiscordId' });
