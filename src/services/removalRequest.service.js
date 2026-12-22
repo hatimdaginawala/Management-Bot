@@ -181,7 +181,7 @@ export async function approveRemoval(actorId, requestId, {
       reviewedBy: actorId,
       reason,
       removalEffectiveAt: targetDate,
-    });
+    }, trx);
 
     if (!request) {
       const existing = await removalRepo.findById(requestId);
@@ -196,7 +196,7 @@ export async function approveRemoval(actorId, requestId, {
         suspendedAt: new Date(),
         suspensionReason:
           'Removal approved by ' + actorId + '. Effective ' + targetDate.toISOString() + '.',
-      });
+      }, trx);
     }
 
     return request;
@@ -273,25 +273,25 @@ export async function applyRemoval(requestId, { actorId = 'system' } = {}) {
     });
 
     // 2. Unassign all internal roles
-    const activeAssignments = await roleAssignmentRepo.findActiveForUser(user.id);
+    const activeAssignments = await roleAssignmentRepo.findActiveForUser(user.id, trx);
     const unassignedKeys = [];
     for (const a of activeAssignments) {
       await roleAssignmentRepo.deactivate(user.id, a.role_id, {
         removedBy: actorId,
         reason: 'Removal applied',
-      });
+      }, trx);
       unassignedKeys.push(a.role_key);
     }
 
     // 3. Quota category → NONE
-    await userRepo.updateById(user.id, { quotaCategory: 'NONE' });
+    await userRepo.updateById(user.id, { quotaCategory: 'NONE' }, trx);
 
     // 4. Cancel all active strikes
     const activeStrikes = await strikeRepo.listActiveForUser(user.discord_id);
     const cancelledStrikes = await strikeRepo.cancelAllActiveForUser(user.id, {
       resolvedBy: actorId,
       reason: 'User left the group',
-    });
+    }, trx);
 
     return {
       applied: true,
