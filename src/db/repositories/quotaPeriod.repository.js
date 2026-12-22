@@ -81,6 +81,20 @@ export async function finalizePeriod(periodKey, {
 }
 
 /**
+ * Reopen a CLOSING period only when its lock has been stale beyond the
+ * configured recovery window. The conditional update is a compare-and-set.
+ */
+export async function reopenStaleClosingLock(periodKey, staleBefore) {
+  return withDbErrors(async () => {
+    const affected = await db('quota_periods')
+      .where({ period_key: periodKey, status: 'CLOSING' })
+      .where('updated_at', '<', staleBefore)
+      .update({ status: 'OPEN' });
+    return affected > 0;
+  }, { ...CTX, method: 'reopenStaleClosingLock' });
+}
+
+/**
  * Release an incomplete evaluation so a later run can resume it.
  */
 export async function releaseClosingLock(periodKey) {
