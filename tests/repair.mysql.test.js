@@ -523,15 +523,14 @@ test('notification outbox retries failed Discord delivery and marks successful d
   await db.transaction(async (trx) => {
     await notificationOutboxRepo.enqueue(trx, {
       dedupeKey: suffix,
-      recipientDiscordId: 'discord-test-user',
-      notificationType: 'DM',
-      payload: { title: 'Outbox test', description: 'Delivery test' },
+      notificationType: 'CHANNEL',
+      payload: { channelId: 'test-channel', content: 'Outbox delivery test' },
     });
   });
 
   const failedClient = {
-    users: {
-      fetch: async () => ({ send: async () => { throw new Error('temporary Discord failure'); } }),
+    channels: {
+      fetch: async () => ({ isTextBased: () => true, send: async () => { throw new Error('temporary Discord failure'); } }),
     },
   };
   const first = await processNotificationOutbox(failedClient);
@@ -542,8 +541,8 @@ test('notification outbox retries failed Discord delivery and marks successful d
 
   await db('notification_outbox').where({ dedupe_key: suffix }).update({ next_attempt_at: new Date(Date.now() - 1000) });
   const workingClient = {
-    users: {
-      fetch: async () => ({ send: async () => true }),
+    channels: {
+      fetch: async () => ({ isTextBased: () => true, send: async () => true }),
     },
   };
   const second = await processNotificationOutbox(workingClient);
