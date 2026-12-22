@@ -227,6 +227,10 @@ export async function createEvent(actorDiscordId, payload) {
   const status = approvalRequired ? 'PENDING' : 'APPROVED';
 
   const result = await db.transaction(async (trx) => {
+    // Lock a registered host row where available, then lock the latest event.
+    // This serializes first-event submissions as well as later cooldown checks.
+    if (host?.id) await trx('users').where({ id: host.id }).forUpdate().first();
+
     // Lock the latest host event and evaluate cooldown inside the same
     // transaction as insertion, preventing parallel submissions bypassing it.
     const { allowed, retryAt } = await checkCooldown(actorDiscordId, cooldownMs, trx);
