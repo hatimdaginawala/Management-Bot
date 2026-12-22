@@ -35,7 +35,7 @@ export async function findByRobloxId(robloxId) {
  */
 export async function findById(id) {
   return withDbErrors(async () => {
-    const row = await db('users').where({ id }).first();
+    const row = await trx('users').where({ id }).first();
     return convertRow(row, { booleanFields: BOOLEAN_FIELDS });
   }, { ...CTX, method: 'findById' });
 }
@@ -89,14 +89,14 @@ export async function create(data) {
  * written (patch semantics). Returns the updated row, or null if the
  * user does not exist.
  */
-export async function updateById(id, data) {
+export async function updateById(id, data, trx = db) {
   return withDbErrors(async () => {
     const patch = mapToColumns(data);
     if (Object.keys(patch).length === 0) {
-      const existing = await db('users').where({ id }).first();
+      const existing = await trx('users').where({ id }).first();
       return convertRow(existing, { booleanFields: BOOLEAN_FIELDS });
     }
-    await db('users').where({ id }).update(patch);
+    await trx('users').where({ id }).update(patch);
     const row = await db('users').where({ id }).first();
     return convertRow(row, { booleanFields: BOOLEAN_FIELDS });
   }, { ...CTX, method: 'updateById' });
