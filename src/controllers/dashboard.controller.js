@@ -41,6 +41,10 @@ export async function reports(req, res) {
   const result = await reportService.listReports({ kind: req.query.kind, page: req.query.page, pageSize: req.query.pageSize });
   res.json({ success: true, data: result });
 }
+export async function report(req, res) {
+  const result = await reportService.getReportById(req.params.id);
+  res.json({ success: true, data: result });
+}
 export async function audit(req, res) {
   const result = await auditRepo.query({ page: req.query.page, pageSize: req.query.pageSize });
   res.json({ success: true, data: result });
