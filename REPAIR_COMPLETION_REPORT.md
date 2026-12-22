@@ -204,3 +204,22 @@ Added a single-page 24th Guard Rifles analytics viewer at `public/dashboard/`, s
 - Added a dashboard setup guide at `public/dashboard/README.md`.
 
 The dashboard/static-serving changes were committed after the previously recorded green repair workflow run. They have not been represented as covered by the earlier 16-test result. A fresh validation of the dashboard changes is still required before merge.
+
+
+## Discord OAuth2 and personalized dashboard (23 December 2026)
+
+The dashboard authentication and member-personalisation work has been added to the same repair branch.
+
+- Replaced the browser API-key/base-URL prompt with a Continue with Discord OAuth2 flow.
+- OAuth requests `identify` and `guilds.members.read`; membership is checked using Discord's current-user guild-member endpoint for the configured `DISCORD_GUILD_ID`.
+- Sign-in is allowed only when the Discord identity belongs to the configured guild and maps to an `ACTIVE` member record in the existing users table.
+- Added a persistent server-side session repository and migration `20261223100000_create_dashboard_sessions.js`. The browser receives an opaque HttpOnly, SameSite=Lax cookie; only a SHA-256 token hash is stored in MySQL. Sessions expire after seven days and logout revokes the server-side session.
+- The existing cleanup job now removes expired dashboard sessions.
+- Dashboard authorization is resolved from the existing database role assignments and effective permission catalog. Management overview requires `statistics.view`, reports require `reports.view`, and audit activity requires `audit.view`.
+- Personal data is derived from the authenticated session's Discord ID, never from a caller-supplied ID. The personal dashboard includes event counts, attendance history, quota results, leave history, strike history, roles and activity timeline.
+- Added setup instructions in `public/dashboard/OAUTH_SETUP.md`.
+
+Required private environment variables:
+`DISCORD_OAUTH_CLIENT_ID` (or existing `DISCORD_CLIENT_ID`), `DISCORD_OAUTH_CLIENT_SECRET`, `DISCORD_OAUTH_REDIRECT_URI`, and `SESSION_SECRET`. Local redirect URI: `http://localhost:3000/auth/discord/callback`.
+
+The new OAuth/session migration and dashboard code require a fresh CI run and local end-to-end testing with real Discord application credentials. No OAuth credentials have been added to the repository, no production database has been accessed, and no deployment has been performed.
