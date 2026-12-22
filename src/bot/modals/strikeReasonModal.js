@@ -78,7 +78,7 @@ export async function execute(interaction) {
   }
 
   if (customId === 'modal:strike-recover') {
-    await requirePermission(user, 'strikes.remove');
+    await requirePermission(user, 'strikes.recover');
     const session = sessions.getSession('strike:recover', interaction.user.id);
     if (!session || !session.strikeId) return replyExpired(interaction, '/strike recover');
 
