@@ -10,6 +10,7 @@ router.get('/members/:discordId', requireDashboardPermission('users.view'), asyn
 router.get('/members/:discordId/history', requireDashboardPermission('users.view'), asyncHandler(ctrl.memberHistory));
 // Events
 router.get('/events', requireDashboardPermission('events.view'), asyncHandler(ctrl.events));
+router.get('/events/options', requireDashboardPermission('events.create'), asyncHandler(ctrl.eventOptions));
 router.get('/events/:id', requireDashboardPermission('events.view'), asyncHandler(ctrl.event));
 router.post('/events', requireDashboardPermission('events.create'), asyncHandler(ctrl.createEvent));
 router.patch('/events/:id', requireDashboardPermission('events.edit'), asyncHandler(ctrl.updateEvent));
