@@ -101,10 +101,10 @@ export async function evaluatePeriod(periodKey, {
     const hasNotice = new Set(noticeUserIds.map(String));
 
     for (const user of eligibleUsers) {
+      if (!dryRun && !(await ownsClosingLock(periodKey, locked.closingToken))) {
+        throw new Error('Quota evaluation lock ownership was lost; stale worker fenced.');
+      }
       try {
-        if (!dryRun && !(await ownsClosingLock(periodKey, locked.closingToken))) {
-          throw new Error('Quota evaluation lock ownership was lost; stale worker fenced.');
-        }
         const result = await evaluateOneUser({
           user,
           period: locked,
