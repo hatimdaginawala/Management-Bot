@@ -16,6 +16,7 @@ import {
 } from './quotaPeriod.service.js';
 import { audit } from '../utils/audit.js';
 import logger from '../config/logger.js';
+import { db } from '../db/client.js';
 
 /**
  * Weekly quota evaluation. Public API unchanged.
@@ -219,14 +220,23 @@ async function evaluateOneUser({
     const recoveries = threshold > 0 ? Math.floor(actual / threshold) : 0;
 
     if (recoveries > 0) {
-      const applied = await applyRecoveries({
-        user,
-        period,
-        count: recoveries,
+      const applied = await db.transaction(async (trx) => {
+        const currentResult = await quotaResultRepo.findByUserAndPeriodAndCategory(
+          user.id, period.id, category, trx
+        );
+        if (currentResult?.recovery_applied) return 0;
+
+        const recovered = await applyRecoveries({
+          user,
+          period,
+          count: recoveries,
+          trx,
+        });
+        await quotaResultRepo.markRecoveriesApplied(
+          user.id, period.id, category, recovered, trx
+        );
+        return recovered;
       });
-      await quotaResultRepo.markRecoveriesApplied(
-        user.id, period.id, category, applied
-      );
       return { strikeIssued: false, recoveriesApplied: applied };
     }
     if (!created) await quotaResultRepo.markRecoveriesApplied(user.id, period.id, category, 0);
@@ -290,14 +300,14 @@ function evaluateExemption(user, period) {
   return new Date(until) > new Date(period.end_at);
 }
 
-async function applyRecoveries({ user, period, count }) {
+async function applyRecoveries({ user, period, count, trx = db }) {
   let applied = 0;
   while (applied < count) {
     const strike = await strikeRepo.recoverOldestAtomic(user.id, {
       resolvedBy: 'system:quota-recovery',
       reason: 'Recovered via double-quota in ' + period.periodKey + '.',
       periodKey: period.periodKey,
-    });
+    }, trx);
     if (!strike) break;
     applied++;
   }
