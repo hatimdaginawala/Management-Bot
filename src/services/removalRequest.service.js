@@ -117,6 +117,14 @@ export async function createVoluntary(actorId, {
   const user = await userRepo.findByDiscordId(actorId);
   if (!user) throw new NotFoundError('User', { discordId: actorId });
 
+  const requestedEffectiveAt = effectiveAt == null ? null : new Date(effectiveAt);
+  if (requestedEffectiveAt && Number.isNaN(requestedEffectiveAt.getTime())) {
+    throw new ValidationError('effectiveAt must be a valid date.');
+  }
+  if (requestedEffectiveAt && requestedEffectiveAt < new Date()) {
+    throw new ValidationError('effectiveAt must not be in the past.');
+  }
+
   const request = await db.transaction(async (trx) => {
     await trx('users').where({ id: user.id }).forUpdate().first();
     const existing = await removalRepo.findPendingForUser(user.id, trx);
@@ -132,6 +140,7 @@ export async function createVoluntary(actorId, {
       strikeCount: 0,
       strikeThreshold: 0,
       description: reason.trim(),
+      removalEffectiveAt: requestedEffectiveAt,
     }, trx);
   });
 
@@ -167,7 +176,11 @@ export async function approveRemoval(actorId, requestId, {
   // For everything else, enforce the 3-day minimum.
   const isVoluntary = existingRequest.reason === 'VOLUNTARY';
   const minDate = isVoluntary ? new Date() : new Date(Date.now() + REMOVAL_MIN_ADVANCE_DAYS * 86_400_000);
-  const targetDate = effectiveAt ? new Date(effectiveAt) : minDate;
+  const targetDate = effectiveAt
+    ? new Date(effectiveAt)
+    : (isVoluntary && existingRequest.removal_effective_at
+      ? new Date(existingRequest.removal_effective_at)
+      : minDate);
 
   if (Number.isNaN(targetDate.getTime())) {
     throw new ValidationError('effectiveAt must be a valid date.');
