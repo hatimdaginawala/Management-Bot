@@ -8,6 +8,7 @@ import {
   ConflictError,
 } from '../utils/errors.js';
 import logger from '../config/logger.js';
+import { db } from '../db/client.js';
 
 /**
  * Attendance service. Public API unchanged.
@@ -133,22 +134,26 @@ export async function addManualAttendance(actorDiscordId, {
   if (!event) throw new NotFoundError('Event', { id: String(eventId) });
   if (!user) throw new NotFoundError('User', { discordId: userDiscordId });
 
-  if (event.status !== 'APPROVED') {
-    throw new ConflictError('Attendance can only be added to APPROVED events.');
-  }
   if (event.host_discord_id === userDiscordId) {
     throw new ValidationError('The host cannot be added as an attendee.');
   }
 
-  const record = await attendanceRepo.upsertManual({
-    eventId: event.id,
-    eventTypeKey: event.event_type_key,
-    userId: user.id,
-    discordId: user.discord_id,
-    robloxId: user.roblox_id ?? null,
-    eventAt: event.created_at,
-    addedBy: actorDiscordId,
-    reason,
+  const record = await db.transaction(async (trx) => {
+    const currentEvent = await trx('events').where({ id: event.id }).forUpdate().first();
+    if (!currentEvent) throw new NotFoundError('Event', { id: String(eventId) });
+    if (currentEvent.status !== 'APPROVED') {
+      throw new ConflictError('Attendance can only be added to APPROVED events.');
+    }
+    return attendanceRepo.upsertManual({
+      eventId: currentEvent.id,
+      eventTypeKey: currentEvent.event_type_key,
+      userId: user.id,
+      discordId: user.discord_id,
+      robloxId: user.roblox_id ?? null,
+      eventAt: currentEvent.created_at,
+      addedBy: actorDiscordId,
+      reason,
+    }, trx);
   });
 
   await audit({
