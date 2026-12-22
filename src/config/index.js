@@ -80,6 +80,9 @@ mysql: {
   api: {
     key: optional('API_KEY', null),
   },
+  session: {
+    secret: optional('SESSION_SECRET', null),
+  },
 };
 
 export default Object.freeze(config);
