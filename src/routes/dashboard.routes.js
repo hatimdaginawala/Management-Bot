@@ -24,6 +24,13 @@ router.get('/attendance/history/:discordId', requireDashboardPermission('attenda
 router.post('/attendance/add', requireDashboardPermission('attendance.manage'), asyncHandler(ctrl.addAttendance));
 router.post('/attendance/remove', requireDashboardPermission('attendance.manage'), asyncHandler(ctrl.removeAttendance));
 
+// Leave requests
+router.get('/leaves', requireDashboardPermission('leave.view'), asyncHandler(ctrl.leaves));
+router.post('/leaves', requireDashboardPermission('leave.create'), asyncHandler(ctrl.createLeave));
+router.post('/leaves/:id/approve', requireDashboardPermission('leave.approve'), asyncHandler(ctrl.approveLeave));
+router.post('/leaves/:id/reject', requireDashboardPermission('leave.reject'), asyncHandler(ctrl.rejectLeave));
+router.post('/leaves/:id/end', requireDashboardPermission('leave.manage'), asyncHandler(ctrl.endLeave));
+
 router.get('/overview', requireDashboardPermission('statistics.view'), asyncHandler(ctrl.overview));
 router.get('/reports', requireDashboardPermission('reports.view'), asyncHandler(ctrl.reports));
 router.get('/audit', requireDashboardPermission('audit.view'), asyncHandler(ctrl.audit));
