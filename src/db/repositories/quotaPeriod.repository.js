@@ -45,11 +45,11 @@ export async function create(data, trx = db) {
  * Returns the updated period, or null if it wasn't OPEN.
  * This is the CAS lock for weekly evaluation.
  */
-export async function acquireClosingLock(periodKey) {
+export async function acquireClosingLock(periodKey, closingToken) {
   return withDbErrors(async () => {
     const affected = await db('quota_periods')
       .where({ period_key: periodKey, status: 'OPEN' })
-      .update({ status: 'CLOSING' });
+      .update({ status: 'CLOSING', closing_token: closingToken });
     if (affected === 0) return null;
     const row = await db('quota_periods').where({ period_key: periodKey }).first();
     return convertRow(row);
@@ -59,16 +59,17 @@ export async function acquireClosingLock(periodKey) {
 /**
  * Atomically transition CLOSING → CLOSED with metadata.
  */
-export async function finalizePeriod(periodKey, {
+export async function finalizePeriod(periodKey, closingToken, {
   evaluatedCount = 0,
   strikesIssuedCount = 0,
   recoveriesAppliedCount = 0,
 } = {}) {
   return withDbErrors(async () => {
     const affected = await db('quota_periods')
-      .where({ period_key: periodKey, status: 'CLOSING' })
+      .where({ period_key: periodKey, status: 'CLOSING', closing_token: closingToken })
       .update({
         status: 'CLOSED',
+        closing_token: null,
         closed_at: new Date(),
         evaluated_count: evaluatedCount,
         strikes_issued_count: strikesIssuedCount,
@@ -89,7 +90,7 @@ export async function reopenStaleClosingLock(periodKey, staleBefore) {
     const affected = await db('quota_periods')
       .where({ period_key: periodKey, status: 'CLOSING' })
       .where('updated_at', '<', staleBefore)
-      .update({ status: 'OPEN' });
+      .update({ status: 'OPEN', closing_token: null });
     return affected > 0;
   }, { ...CTX, method: 'reopenStaleClosingLock' });
 }
@@ -97,11 +98,11 @@ export async function reopenStaleClosingLock(periodKey, staleBefore) {
 /**
  * Release an incomplete evaluation so a later run can resume it.
  */
-export async function releaseClosingLock(periodKey) {
+export async function releaseClosingLock(periodKey, closingToken) {
   return withDbErrors(async () => {
     const affected = await db('quota_periods')
-      .where({ period_key: periodKey, status: 'CLOSING' })
-      .update({ status: 'OPEN' });
+      .where({ period_key: periodKey, status: 'CLOSING', closing_token: closingToken })
+      .update({ status: 'OPEN', closing_token: null });
     return affected > 0;
   }, { ...CTX, method: 'releaseClosingLock' });
 }
