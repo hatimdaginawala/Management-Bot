@@ -193,6 +193,70 @@ test('quota dry-run calculates results without writing quota results, strikes or
   assert.equal(quotaRows.length, 0);
   assert.equal(strikeRows.length, 0);
   assert.equal(period.status, 'OPEN');
+  await userRepo.updateById(user.id, { status: 'INACTIVE' });
+});
+
+test('quota recovery is committed atomically with its result marker', async () => {
+  const user = await makeUser('quota-recovery', { quotaCategory: 'STAFF' });
+  const periodKey = '2099-W03';
+  const [policyId] = await db('quota_policies').insert({
+    category: 'STAFF',
+    metric: 'HOSTED_EVENTS',
+    amount: 2,
+    period_kind: 'WEEKLY',
+    effective_from: new Date('2098-12-01T00:00:00.000Z'),
+    active: true,
+    recovery_multiplier: 2,
+    created_by: 'test',
+  });
+  const [periodId] = await db('quota_periods').insert({
+    period_key: periodKey,
+    start_at: new Date('2099-01-12T00:00:00.000Z'),
+    end_at: new Date('2099-01-19T00:00:00.000Z'),
+    status: 'OPEN',
+  });
+  await db('quota_period_policies').insert({
+    quota_period_id: periodId,
+    policy_id: policyId,
+    category: 'STAFF',
+    metric: 'HOSTED_EVENTS',
+    amount: 2,
+    recovery_multiplier: 2,
+  });
+  await db('events').insert(Array.from({ length: 4 }, (_, index) => ({
+    host_user_id: user.id,
+    host_discord_id: user.discord_id,
+    host_discord_username: user.discord_username,
+    event_type_id: eventTypeId,
+    event_type_key: 'repair-test',
+    proof_url: 'https://example.com/proof-' + index,
+    status: 'APPROVED',
+    created_by: user.discord_id,
+    cooldown_anchor: new Date('2099-01-13T10:00:00.000Z'),
+  })));
+  const [strikeId] = await db('strikes').insert({
+    user_id: user.id,
+    discord_id: user.discord_id,
+    type: 'MANUAL',
+    reason: 'recoverable test strike',
+    issued_by: 'test-admin',
+    status: 'ACTIVE',
+    issued_at: new Date('2098-12-01T00:00:00.000Z'),
+  });
+
+  const result = await evaluatePeriod(periodKey);
+  const savedStrike = await db('strikes').where({ id: strikeId }).first();
+  const savedResult = await db('quota_results').where({
+    period_id: periodId,
+    user_id: user.id,
+    category: 'STAFF',
+  }).first();
+
+  assert.equal(result.status, 'CLOSED');
+  assert.equal(result.recoveriesApplied, 1);
+  assert.equal(savedStrike.status, 'RECOVERED');
+  assert.equal(Boolean(savedResult.recovery_applied), true);
+  assert.equal(savedResult.recoveries_count, 1);
 });
 
 test('quota strike threshold creates one removal request and removal application is atomic', async () => {
