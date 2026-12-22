@@ -5,6 +5,7 @@ import * as reportService from '../services/report.service.js';
 import * as auditRepo from '../db/repositories/auditLog.repository.js';
 import * as leaveRepo from '../db/repositories/leave.repository.js';
 import * as strikeRepo from '../db/repositories/strike.repository.js';
+import * as eventService from '../services/event.service.js';
 import { NotFoundError } from '../utils/errors.js';
 
 export async function me(req, res) {
@@ -62,4 +63,112 @@ export async function memberHistory(req, res) {
   const history = await userService.getMemberHistory(req.params.discordId, { limit: req.query.limit });
   if (!history) throw new NotFoundError('User', { discordId: req.params.discordId });
   res.json({ success: true, data: history });
+}
+
+
+// Event operations. The authenticated Discord identity is always the actor/host.
+export async function events(req, res) {
+  const result = await eventService.listEvents({
+    status: req.query.status,
+    hostDiscordId: req.query.hostDiscordId,
+    eventTypeKey: req.query.eventTypeKey,
+    from: req.query.from ? new Date(req.query.from) : undefined,
+    to: req.query.to ? new Date(req.query.to) : undefined,
+    page: req.query.page,
+    pageSize: req.query.pageSize,
+  });
+  res.json({ success: true, data: result });
+}
+
+export async function event(req, res) {
+  const result = await eventService.getEvent(req.params.id);
+  res.json({ success: true, data: result });
+}
+
+export async function createEvent(req, res) {
+  const actorId = req.dashboardAuth.session.discordId;
+  const result = await eventService.createEvent(actorId, {
+    eventTypeKey: req.body.eventTypeKey,
+    attendees: req.body.attendees,
+    cohost: req.body.cohost,
+    proofUrl: req.body.proofUrl,
+    notes: req.body.notes,
+  });
+  res.status(201).json({ success: true, data: result });
+}
+
+export async function approveEvent(req, res) {
+  const result = await eventService.approveEvent(req.dashboardAuth.session.discordId, req.params.id);
+  res.json({ success: true, data: result });
+}
+
+export async function rejectEvent(req, res) {
+  const result = await eventService.rejectEvent(req.dashboardAuth.session.discordId, req.params.id, { reason: req.body.reason });
+  res.json({ success: true, data: result });
+}
+
+export async function cancelEvent(req, res) {
+  const result = await eventService.cancelEvent(req.dashboardAuth.session.discordId, req.params.id, { reason: req.body.reason });
+  res.json({ success: true, data: result });
+}
+
+export async function updateEvent(req, res) {
+  const result = await eventService.updateEvent(req.dashboardAuth.session.discordId, req.params.id, {
+    proofUrl: req.body.proofUrl,
+    notes: req.body.notes,
+    attendees: req.body.attendees,
+  });
+  res.json({ success: true, data: result });
+}
+
+// Attendance operations. Mutations never accept actorId from request payloads.
+export async function attendance(req, res) {
+  const result = await attendanceService.listAttendance({
+    userDiscordId: req.query.userDiscordId,
+    eventId: req.query.eventId,
+    eventTypeKey: req.query.eventTypeKey,
+    from: req.query.from ? new Date(req.query.from) : undefined,
+    to: req.query.to ? new Date(req.query.to) : undefined,
+    includeInactive: req.query.includeInactive === 'true',
+    page: req.query.page,
+    pageSize: req.query.pageSize,
+  });
+  res.json({ success: true, data: result });
+}
+
+export async function attendanceHistory(req, res) {
+  const result = await attendanceService.getAttendanceHistory(req.params.discordId, {
+    page: req.query.page,
+    pageSize: req.query.pageSize,
+    limit: req.query.limit,
+  });
+  res.json({ success: true, data: result });
+}
+
+export async function attendanceStats(req, res) {
+  const result = await attendanceService.attendanceStats({
+    mode: req.query.mode,
+    from: req.query.from ? new Date(req.query.from) : undefined,
+    to: req.query.to ? new Date(req.query.to) : undefined,
+    limit: req.query.limit,
+  });
+  res.json({ success: true, data: result });
+}
+
+export async function addAttendance(req, res) {
+  const result = await attendanceService.addManualAttendance(req.dashboardAuth.session.discordId, {
+    eventId: req.body.eventId,
+    userDiscordId: req.body.userDiscordId,
+    reason: req.body.reason,
+  });
+  res.status(201).json({ success: true, data: result });
+}
+
+export async function removeAttendance(req, res) {
+  const result = await attendanceService.removeManualAttendance(req.dashboardAuth.session.discordId, {
+    eventId: req.body.eventId,
+    userDiscordId: req.body.userDiscordId,
+    reason: req.body.reason,
+  });
+  res.json({ success: true, data: result });
 }
