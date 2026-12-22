@@ -216,9 +216,13 @@ export async function removeManualAttendance(actorDiscordId, {
   // Already inactive → no-op
   if (!existing.active) return existing;
 
-  const removed = await attendanceRepo.deactivate(event.id, user.id, {
-    removedBy: actorDiscordId,
-    reason: reason.trim(),
+  const removed = await db.transaction(async (trx) => {
+    const currentEvent = await trx('events').where({ id: event.id }).forUpdate().first();
+    if (!currentEvent) throw new NotFoundError('Event', { id: String(eventId) });
+    return attendanceRepo.deactivate(event.id, user.id, {
+      removedBy: actorDiscordId,
+      reason: reason.trim(),
+    }, trx);
   });
   if (!removed) {
     const current = await attendanceRepo.list({
