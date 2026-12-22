@@ -123,7 +123,7 @@ export async function list({
     if (hostDiscordId) q.where('host_discord_id', hostDiscordId);
     if (eventTypeKey) q.where('event_type_key', eventTypeKey.toLowerCase());
     if (from) q.where('created_at', '>=', from);
-    if (to) q.where('created_at', '<=', to);
+    if (to) q.where('created_at', '<', to);
 
     const [countRow] = await q.clone().count({ count: '*' });
     const total = Number(countRow.count);
