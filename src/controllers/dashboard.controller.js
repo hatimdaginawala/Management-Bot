@@ -8,6 +8,8 @@ import * as leaveService from '../services/leave.service.js';
 import * as noticeService from '../services/notice.service.js';
 import * as strikeService from '../services/strike.service.js';
 import * as strikeRepo from '../db/repositories/strike.repository.js';
+import * as roleService from '../services/role.service.js';
+import * as permissionRepo from '../db/repositories/permission.repository.js';
 import * as eventService from '../services/event.service.js';
 import { NotFoundError } from '../utils/errors.js';
 
@@ -273,5 +275,23 @@ export async function recoverStrike(req, res) {
     reason: req.body.reason,
     periodKey: req.body.periodKey,
   });
+  res.json({ success: true, data: result });
+}
+
+
+// Role administration. All changes go through roleService's hierarchy and audit checks.
+export async function roles(req, res) {
+  const [items, permissions] = await Promise.all([
+    roleService.listRoles({ includeInactive: req.query.includeInactive === 'true' }),
+    permissionRepo.list(),
+  ]);
+  res.json({ success: true, data: { items, permissions } });
+}
+export async function assignRole(req, res) {
+  const result = await roleService.assignRole(req.dashboardAuth.session.discordId, req.body.discordId, req.body.roleKey, { reason: req.body.reason });
+  res.status(result.assigned ? 201 : 200).json({ success: true, data: result });
+}
+export async function removeRole(req, res) {
+  const result = await roleService.removeRole(req.dashboardAuth.session.discordId, req.body.discordId, req.body.roleKey, { reason: req.body.reason });
   res.json({ success: true, data: result });
 }
