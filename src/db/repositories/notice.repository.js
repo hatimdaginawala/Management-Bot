@@ -77,7 +77,7 @@ export async function hasActiveExempt(userId, asOf = new Date(), trx = db) {
       .where({ user_id: userId, status: 'ACTIVE', grants_quota_exemption: true })
       .where('start_at', '<=', asOf)
       .andWhere((builder) => {
-        builder.whereNull('end_at').orWhere('end_at', '>=', asOf);
+        builder.whereNull('end_at').orWhere('end_at', '>', asOf);
       })
       .first();
     return Boolean(row);
