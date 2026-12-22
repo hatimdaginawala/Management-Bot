@@ -48,6 +48,7 @@ export async function createManual(data, trx = db) {
       strike_count: data.strikeCount ?? 0,
       strike_threshold: data.strikeThreshold ?? 0,
       description: data.description,
+      removal_effective_at: data.removalEffectiveAt ?? null,
       status: 'PENDING',
     });
     const row = await trx('removal_requests').where({ id }).first();
