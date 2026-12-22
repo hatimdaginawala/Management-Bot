@@ -56,6 +56,16 @@ export async function acquireClosingLock(periodKey, closingToken) {
   }, { ...CTX, method: 'acquireClosingLock' });
 }
 
+export async function ownsClosingLock(periodKey, closingToken) {
+  return withDbErrors(async () => {
+    if (!closingToken) return false;
+    const row = await db('quota_periods')
+      .where({ period_key: periodKey, status: 'CLOSING', closing_token: closingToken })
+      .first('id');
+    return Boolean(row);
+  }, { ...CTX, method: 'ownsClosingLock' });
+}
+
 /**
  * Atomically transition CLOSING → CLOSED with metadata.
  */
