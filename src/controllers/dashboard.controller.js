@@ -4,6 +4,7 @@ import * as attendanceService from '../services/attendance.service.js';
 import * as reportService from '../services/report.service.js';
 import * as auditRepo from '../db/repositories/auditLog.repository.js';
 import * as leaveRepo from '../db/repositories/leave.repository.js';
+import * as leaveService from '../services/leave.service.js';
 import * as strikeRepo from '../db/repositories/strike.repository.js';
 import * as eventService from '../services/event.service.js';
 import { NotFoundError } from '../utils/errors.js';
@@ -170,5 +171,42 @@ export async function removeAttendance(req, res) {
     userDiscordId: req.body.userDiscordId,
     reason: req.body.reason,
   });
+  res.json({ success: true, data: result });
+}
+
+
+// Leave management. Self-service requests are always bound to the signed-in user.
+export async function leaves(req, res) {
+  const result = await leaveRepo.list({
+    status: req.query.status,
+    discordId: req.query.discordId,
+    page: req.query.page,
+    pageSize: req.query.pageSize,
+  });
+  res.json({ success: true, data: result });
+}
+
+export async function createLeave(req, res) {
+  const result = await leaveService.createLeaveRequest(req.dashboardAuth.session.discordId, {
+    startAt: req.body.startAt ? new Date(req.body.startAt) : null,
+    endAt: req.body.endAt ? new Date(req.body.endAt) : null,
+    reason: req.body.reason,
+    notes: req.body.notes,
+  });
+  res.status(201).json({ success: true, data: result });
+}
+
+export async function approveLeave(req, res) {
+  const result = await leaveService.approveLeave(req.dashboardAuth.session.discordId, req.params.id, { reason: req.body.reason });
+  res.json({ success: true, data: result });
+}
+
+export async function rejectLeave(req, res) {
+  const result = await leaveService.rejectLeave(req.dashboardAuth.session.discordId, req.params.id, { reason: req.body.reason });
+  res.json({ success: true, data: result });
+}
+
+export async function endLeave(req, res) {
+  const result = await leaveService.endLeave(req.dashboardAuth.session.discordId, req.params.id, { reason: req.body.reason });
   res.json({ success: true, data: result });
 }
