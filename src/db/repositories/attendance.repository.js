@@ -191,12 +191,13 @@ export async function list({
   from,
   to,
   includeInactive = false,
+  active,
   page = 1,
   pageSize = 50,
 } = {}) {
   return withDbErrors(async () => {
     const q = db('attendance');
-    if (!includeInactive) q.where('active', true);
+    if (typeof active === 'boolean') q.where('active', active);\n    else if (!includeInactive) q.where('active', true);
     if (userDiscordId) q.where('discord_id', userDiscordId);
     if (eventId) q.where('event_id', eventId);
     if (eventTypeKey) q.where('event_type_key', eventTypeKey.toLowerCase());
