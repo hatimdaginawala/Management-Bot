@@ -124,9 +124,9 @@ export async function deactivateByEvent(eventId, { removedBy = 'system', reason 
  * Soft-remove a single attendance row (manual removal by admin).
  * Idempotent: already-inactive rows are untouched.
  */
-export async function deactivate(eventId, userId, { removedBy, reason }) {
+export async function deactivate(eventId, userId, { removedBy, reason }, trx = db) {
   return withDbErrors(async () => {
-    const affected = await db('attendance')
+    const affected = await trx('attendance')
       .where({ event_id: eventId, user_id: userId, active: true })
       .update({
         active: false,
