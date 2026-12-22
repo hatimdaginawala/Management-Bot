@@ -9,11 +9,12 @@ export async function findById(id) {
   }, { ...CTX, method: 'findById' });
 }
 
-export async function findLatestByHost(hostDiscordId) {
+export async function findLatestByHost(hostDiscordId, trx = db) {
   return withDbErrors(async () => {
-    const row = await db('events')
+    const row = await trx('events')
       .where({ host_discord_id: hostDiscordId })
       .orderBy('cooldown_anchor', 'desc')
+      .forUpdate()
       .first();
     return convertRow(row);
   }, { ...CTX, method: 'findLatestByHost' });
