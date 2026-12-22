@@ -77,9 +77,9 @@ export async function updateById(id, data, trx = db) {
   }, { ...CTX, method: 'updateById' });
 }
 
-export async function approveAtomic(id, { approvedBy, approvedAt = new Date() } = {}) {
+export async function approveAtomic(id, { approvedBy, approvedAt = new Date() } = {}, trx = db) {
   return withDbErrors(async () => {
-    const affected = await db('events')
+    const affected = await trx('events')
       .where({ id, status: 'PENDING' })
       .update({
         status: 'APPROVED',
@@ -87,7 +87,7 @@ export async function approveAtomic(id, { approvedBy, approvedAt = new Date() } 
         approved_at: approvedAt,
       });
     if (affected === 0) return null;
-    const row = await db('events').where({ id }).first();
+    const row = await trx('events').where({ id }).first();
     return convertRow(row);
   }, { ...CTX, method: 'approveAtomic' });
 }
