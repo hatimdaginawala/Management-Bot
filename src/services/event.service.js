@@ -398,21 +398,16 @@ export async function rejectEvent(actorDiscordId, eventId, { reason, client = nu
 // ============================================================
 
 export async function cancelEvent(actorDiscordId, eventId, { reason = null, client = null } = {}) {
-  const existing = await eventRepo.findById(eventId);
-  if (!existing) throw new NotFoundError('Event', { id: String(eventId) });
+  const transition = await db.transaction(async (trx) => {
+    const current = await trx('events').where({ id: eventId }).forUpdate().first();
+    if (!current) throw new NotFoundError('Event', { id: String(eventId) });
+    if (current.status === 'CANCELLED') return { alreadyCancelled: true };
+    if (current.status === 'REJECTED') {
+      throw new ConflictError('Cannot cancel a rejected event.');
+    }
 
-  if (existing.status === 'CANCELLED') {
-    const attendees = await eventAttendeeRepo.listByEvent(existing.id);
-    return { ...existing, attendeeEntries: attendees.map(toAttendeeEntryShape) };
-  }
-  if (existing.status === 'REJECTED') {
-    throw new ConflictError('Cannot cancel a rejected event.');
-  }
-
-  const previousStatus = existing.status;
-
-  await db.transaction(async (trx) => {
-    await eventRepo.updateById(existing.id, {
+    const previousStatus = current.status;
+    await eventRepo.updateById(current.id, {
       status: 'CANCELLED',
       cancelledBy: actorDiscordId,
       cancelledAt: new Date(),
@@ -420,25 +415,31 @@ export async function cancelEvent(actorDiscordId, eventId, { reason = null, clie
     }, trx);
 
     if (previousStatus === 'APPROVED') {
-      await attendanceRepo.deactivateByEvent(existing.id, { removedBy: actorDiscordId, reason: reason || 'Event cancelled' }, trx);
+      await attendanceRepo.deactivateByEvent(
+        current.id,
+        { removedBy: actorDiscordId, reason: reason || 'Event cancelled' },
+        trx
+      );
     }
+    return { alreadyCancelled: false, previousStatus };
   });
 
-  const updated = await eventRepo.findById(existing.id);
-  const attendees = await eventAttendeeRepo.listByEvent(existing.id);
+  const updated = await eventRepo.findById(eventId);
+  const attendees = await eventAttendeeRepo.listByEvent(eventId);
+  const enriched = { ...updated, attendeeEntries: attendees.map(toAttendeeEntryShape) };
+
+  if (transition.alreadyCancelled) return enriched;
 
   await audit({
     actorId: actorDiscordId,
     action: 'event.cancelled',
     category: 'EVENT',
     targetType: 'Event',
-    targetId: existing.id,
-    before: { status: previousStatus },
+    targetId: updated.id,
+    before: { status: transition.previousStatus },
     after: { status: 'CANCELLED' },
     reason,
   });
-
-  const enriched = { ...updated, attendeeEntries: attendees.map(toAttendeeEntryShape) };
 
   await notifyHost(client, enriched, {
     title: 'Event Cancelled',
@@ -496,18 +497,23 @@ export async function updateEvent(actorDiscordId, eventId, patch) {
   }
 
   await db.transaction(async (trx) => {
+    const current = await trx('events').where({ id: event.id }).forUpdate().first();
+    if (!current) throw new NotFoundError('Event', { id: String(eventId) });
+    if (current.status === 'CANCELLED' || current.status === 'REJECTED') {
+      throw new ConflictError('Cannot edit an event with status ' + current.status + '.');
+    }
     if (Object.keys(updates).length > 0) {
       await eventRepo.updateById(event.id, updates, trx);
     }
     if (newEntries) {
       const attendeeRows = await eventAttendeeRepo.replaceForEvent(event.id, newEntries, trx);
-      if (event.status === 'APPROVED') {
+      if (current.status === 'APPROVED') {
         await attendanceRepo.deactivateByEvent(
           event.id,
           { removedBy: actorDiscordId, reason: 'Event attendee list updated' },
           trx
         );
-        await writeAttendanceForEvent(event, attendeeRows, trx);
+        await writeAttendanceForEvent(current, attendeeRows, trx);
       }
     }
   });
