@@ -181,7 +181,7 @@
         
         <article class="panel" id="roleCreatePanel" style="display:none">
           <div class="panel-head"><div><h3>Create a custom role</h3><p>New roles are subject to your role priority and the server's permission validation.</p></div></div>
-          <form id="roleCreateForm" class="directory-toolbar">
+          <form id="roleCreateForm" class="directory-toolbar role-form-grid">
             <input id="newRoleKey" type="text" pattern="[a-z][a-z0-9_]{1,40}" placeholder="role_key" required>
             <input id="newRoleName" type="text" maxlength="80" placeholder="Role name" required>
             <input id="newRoleDescription" type="text" maxlength="500" placeholder="Description">
@@ -194,7 +194,7 @@
         </article>
         <article class="panel" id="roleEditPanel" style="display:none;margin-top:13px">
           <div class="panel-head"><div><h3>Edit a custom role</h3><p>Permanent and protected roles remain non-editable.</p></div></div>
-          <form id="roleEditForm" class="directory-toolbar">
+          <form id="roleEditForm" class="directory-toolbar role-form-grid">
             <input id="editRoleKey" type="text" placeholder="Existing role key" required>
             <input id="editRoleName" type="text" maxlength="80" placeholder="New role name">
             <input id="editRoleDescription" type="text" maxlength="500" placeholder="Description">
@@ -208,7 +208,7 @@
         </article>
         <article class="panel" id="roleAssignPanel" style="display:none">
           <div class="panel-head"><div><h3>Assign or remove a role</h3><p>Role hierarchy, permanent-role protections and audit history are enforced by the server.</p></div></div>
-          <form id="roleAssignForm" class="directory-toolbar">
+          <form id="roleAssignForm" class="directory-toolbar role-form-grid role-assign-grid">
             <input id="roleTarget" type="text" placeholder="Member Discord ID" required>
             <input id="roleKey" type="text" placeholder="Exact role key" required>
             <input id="roleReason" type="text" maxlength="500" placeholder="Reason (optional)">
