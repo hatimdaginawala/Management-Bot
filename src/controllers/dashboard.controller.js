@@ -2,8 +2,7 @@ import * as statisticsService from '../services/statistics.service.js';
 import * as userService from '../services/user.service.js';
 import * as attendanceService from '../services/attendance.service.js';
 import * as reportService from '../services/report.service.js';
-import * as reportRepo from '../db/repositories/report.repository.js';
-import { requireDashboardAuth } from '../middleware/dashboardAuth.js';
+import * as auditRepo from '../db/repositories/auditLog.repository.js';
 
 export async function me(req, res) {
   const discordId = req.dashboardAuth.session.discordId;
@@ -27,5 +26,9 @@ export async function overview(req, res) {
 }
 export async function reports(req, res) {
   const result = await reportService.listReports({ kind: req.query.kind, page: req.query.page, pageSize: req.query.pageSize });
+  res.json({ success: true, data: result });
+}
+export async function audit(req, res) {
+  const result = await auditRepo.query({ page: req.query.page, pageSize: req.query.pageSize });
   res.json({ success: true, data: result });
 }
