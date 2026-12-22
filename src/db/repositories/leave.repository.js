@@ -156,6 +156,25 @@ export async function expireDueWithRows(asOf = new Date()) {
       .whereIn('id', ids)
       .where({ status: 'APPROVED' })
       .update({ status: 'EXPIRED', expired_at: asOf });
+    for (const row of rows) {
+      await trx('notification_outbox').insert({
+        dedupe_key: 'leave-expired:' + row.id,
+        recipient_discord_id: row.discord_id,
+        notification_type: 'DM',
+        payload_json: JSON.stringify({
+          title: 'Leave Ended',
+          color: 0x3498DB,
+          description: 'Your leave has ended. You are once again subject to weekly quota. Welcome back.',
+          fields: [
+            { name: 'Period', value: '<t:' + Math.floor(new Date(row.start_at).getTime() / 1000) + ':d> to <t:' + Math.floor(new Date(row.end_at).getTime() / 1000) + ':d>', inline: false },
+            { name: 'Requested Reason', value: String(row.reason || '—').slice(0, 1000), inline: false },
+          ],
+        }),
+        status: 'PENDING',
+        attempts: 0,
+        next_attempt_at: asOf,
+      }).onConflict('dedupe_key').ignore();
+    }
     return convertRows(rows.map((row) => ({
       ...row,
       status: 'EXPIRED',
