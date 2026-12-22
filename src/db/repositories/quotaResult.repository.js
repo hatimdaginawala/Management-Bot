@@ -3,9 +3,9 @@ import { db, convertRow, convertRows, withDbErrors } from '../helpers.js';
 const BOOLEAN_FIELDS = ['strike_issued', 'recovery_applied'];
 const CTX = { repository: 'quotaResult' };
 
-export async function findByUserAndPeriodAndCategory(userId, periodId, category) {
+export async function findByUserAndPeriodAndCategory(userId, periodId, category, trx = db) {
   return withDbErrors(async () => {
-    const row = await db('quota_results')
+    const row = await trx('quota_results')
       .where({ user_id: userId, period_id: periodId, category })
       .first();
     return convertRow(row, { booleanFields: BOOLEAN_FIELDS });
