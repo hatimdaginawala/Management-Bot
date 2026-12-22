@@ -35,7 +35,7 @@ export async function findByRobloxId(robloxId) {
  */
 export async function findById(id) {
   return withDbErrors(async () => {
-    const row = await trx('users').where({ id }).first();
+    const row = await db('users').where({ id }).first();
     return convertRow(row, { booleanFields: BOOLEAN_FIELDS });
   }, { ...CTX, method: 'findById' });
 }
