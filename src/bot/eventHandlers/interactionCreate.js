@@ -84,13 +84,17 @@ export async function execute(interaction) {
     );
     // Report to the audit channel (best-effort).
     if (interaction.client) {
-      const { reportError } = await import('../utils/errorReporter.js');
-      await reportError(interaction.client, err, {
-        source: 'dispatch',
-        command: interaction.commandName,
-        customId: interaction.customId,
-        userId: interaction.user?.id,
-      });
+      try {
+        const { reportError } = await import('../utils/errorReporter.js');
+        await reportError(interaction.client, err, {
+          source: 'dispatch',
+          command: interaction.commandName,
+          customId: interaction.customId,
+          userId: interaction.user?.id,
+        });
+      } catch (reportErr) {
+        logger.warn({ err: reportErr.message }, 'Interaction error reporting failed');
+      }
     }
     // Only try to reply if this interaction type can be replied to.
     // Autocomplete interactions cannot be replied with embeds.
