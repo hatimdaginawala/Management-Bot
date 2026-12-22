@@ -187,7 +187,7 @@
             <input id="newRoleDescription" type="text" maxlength="500" placeholder="Description">
             <input id="newRolePriority" type="number" min="0" max="999" placeholder="Priority" required>
             <select id="newRoleQuota"><option value="NONE">No quota category</option><option value="STAFF">Staff</option><option value="LOW_RANK">Low rank</option></select>
-            <textarea id="newRolePermissions" rows="2" placeholder="Permissions, comma separated (e.g. events.view, attendance.view)"></textarea>
+            <div class="permission-picker" id="newRolePermissionPicker"><button type="button" class="permission-picker-trigger" aria-expanded="false">Choose permissions <span class="picker-count">0 selected</span></button><div class="permission-picker-menu"><input class="permission-search" type="search" placeholder="Search permissions"><div class="permission-options"></div></div></div>
             <button class="btn btn-primary btn-small" type="submit">Create role</button>
           </form>
           <p class="section-note" id="roleCreateStatus" role="status"></p>
@@ -200,7 +200,7 @@
             <input id="editRoleDescription" type="text" maxlength="500" placeholder="Description">
             <input id="editRolePriority" type="number" min="0" max="999" placeholder="Priority">
             <select id="editRoleQuota"><option value="">Keep quota category</option><option value="NONE">No quota category</option><option value="STAFF">Staff</option><option value="LOW_RANK">Low rank</option></select>
-            <textarea id="editRolePermissions" rows="2" placeholder="Replace permissions, comma separated"></textarea>
+            <div class="permission-picker" id="editRolePermissionPicker"><button type="button" class="permission-picker-trigger" aria-expanded="false">Choose permissions <span class="picker-count">0 selected</span></button><div class="permission-picker-menu"><input class="permission-search" type="search" placeholder="Search permissions"><div class="permission-options"></div></div></div>
             <select id="editRoleActive"><option value="">Keep current status</option><option value="true">Set active</option><option value="false">Set inactive</option></select>\n            <label class="inline-check"><input id="replaceRolePermissions" type="checkbox"> Replace permissions (including clearing all)</label>
             <button class="btn btn-primary btn-small" type="submit">Save role changes</button>
           </form>
