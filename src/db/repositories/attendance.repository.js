@@ -143,10 +143,10 @@ export async function deactivate(eventId, userId, { removedBy, reason }) {
  * Manual add — reactivates or inserts a MANUAL_ADDED row.
  * Used by the /attendance add flow.
  */
-export async function upsertManual(data) {
+export async function upsertManual(data, trx = null) {
   return withDbErrors(async () => {
-    return db.transaction(async (trx) => {
-      await trx('attendance')
+    const write = async (connection) => {
+      await connection('attendance')
         .insert({
           event_id: data.eventId,
           event_type_key: data.eventTypeKey,
@@ -172,11 +172,12 @@ export async function upsertManual(data) {
           reason: data.reason ?? null,
         });
 
-      const row = await trx('attendance')
+      const row = await connection('attendance')
         .where({ event_id: data.eventId, user_id: data.userId })
         .first();
       return convertRow(row, { booleanFields: BOOLEAN_FIELDS });
-    });
+    };
+    return trx ? write(trx) : db.transaction(write);
   }, { ...CTX, method: 'upsertManual' });
 }
 
