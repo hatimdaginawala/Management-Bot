@@ -17,7 +17,7 @@ export async function issueManual(req, res) {
     targetDiscordId: req.body.targetDiscordId,
     reason: req.body.reason,
   });
-  res.status(201).json({ success: true, data: strike.toObject() });
+  res.status(201).json({ success: true, data: strike });
 }
 
 export async function removeStrike(req, res) {
