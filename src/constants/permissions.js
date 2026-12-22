@@ -69,7 +69,8 @@ export const PERMISSIONS = Object.freeze([
   // ---------- strikes ----------
   { key: 'strikes.view',      category: PERMISSION_CATEGORIES.STRIKES, label: 'View strikes', description: 'View strike history.' },
   { key: 'strikes.issue',     category: PERMISSION_CATEGORIES.STRIKES, label: 'Issue strikes', description: 'Issue manual strikes.' },
-  { key: 'strikes.remove',    category: PERMISSION_CATEGORIES.STRIKES, label: 'Remove strikes', description: 'Cancel or recover strikes.' },
+  { key: 'strikes.remove',    category: PERMISSION_CATEGORIES.STRIKES, label: 'Remove strikes', description: 'Cancel active strikes.' },
+  { key: 'strikes.recover',    category: PERMISSION_CATEGORIES.STRIKES, label: 'Recover strikes', description: 'Recover active strikes.' },
   { key: 'strikes.manage',    category: PERMISSION_CATEGORIES.STRIKES, label: 'Manage strikes', description: 'Full strike management.' },
 
   // ---------- leave ----------
