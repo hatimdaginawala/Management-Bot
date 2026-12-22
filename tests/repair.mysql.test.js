@@ -294,3 +294,27 @@ test('quota strike threshold creates one removal request and removal application
   assert.equal(savedStrikes.length, 0);
   assert.ok(savedRequest.applied_at);
 });
+
+test('expiration sweep clears temporary quota exemptions but preserves permanent ones', async () => {
+  const expired = await makeUser('expired-exemption', {
+    quotaExempt: true,
+    quotaExemptUntil: new Date(Date.now() - 60_000),
+    quotaExemptReason: 'temporary test exemption',
+  });
+  const permanent = await makeUser('permanent-exemption', {
+    quotaExempt: true,
+    quotaExemptUntil: null,
+    quotaExemptReason: 'permanent test exemption',
+  });
+
+  const affected = await userRepo.expireQuotaExemptions(new Date());
+  assert.equal(affected, 1);
+
+  const expiredRow = await db('users').where({ id: expired.id }).first();
+  const permanentRow = await db('users').where({ id: permanent.id }).first();
+  assert.equal(Boolean(expiredRow.quota_exempt), false);
+  assert.equal(expiredRow.quota_exempt_until, null);
+  assert.equal(expiredRow.quota_exempt_reason, null);
+  assert.equal(Boolean(permanentRow.quota_exempt), true);
+  assert.equal(permanentRow.quota_exempt_reason, 'permanent test exemption');
+});
