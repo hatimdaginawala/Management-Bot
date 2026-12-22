@@ -11,8 +11,8 @@ export async function callback(req, res) {
     return res.redirect('/dashboard/?authError=' + encodeURIComponent(error.message || 'Discord login failed.'));
   }
 }
-export function logout(_req, res) {
-  authService.clearSession(res);
+export async function logout(req, res) {
+  await authService.clearSession(req, res);
   return res.status(200).json({ success: true });
 }
 export async function status(req, res) {
