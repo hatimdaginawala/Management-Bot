@@ -1,4 +1,4 @@
-const state={reportPage:1,reportTotal:0,reportPages:1,permissionCatalogue:[],period:'weekly',charts:{},permissions:new Set(),me:null,memberPage:1,memberTotal:0,eventPage:1,eventTotal:0,attendancePage:1,attendanceTotal:0,leavePage:1,leaveTotal:0,removalPage:1,removalTotal:0};
+const state={reportPage:1,reportTotal:0,reportPages:1,permissionCatalogue:[],period:'weekly',charts:{},permissions:new Set(),me:null,memberPage:1,memberTotal:0,memberTotalPages:1,eventPage:1,eventTotal:0,attendancePage:1,attendanceTotal:0,leavePage:1,leaveTotal:0,removalPage:1,removalTotal:0};
 const $=id=>document.getElementById(id);
 const num=v=>Number(v||0).toLocaleString('en-IN');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -164,15 +164,40 @@ async function loadAttendance(page=state.attendancePage){
 async function loadMembers(page=state.memberPage){
   const query=new URLSearchParams({page:String(page),pageSize:'15',status:$('memberStatus').value});
   const search=$('memberSearch').value.trim();if(search)query.set('search',search);
-  const body=await api('/members?'+query.toString());
-  const rows=body.items||[];state.memberPage=body.page||page;state.memberTotal=body.total||0;
-  $('memberDirectoryRows').innerHTML=rows.length?rows.map(u=>{
-    const roles=(u.roles||[]).map(r=>r.name||r.key).join(', ')||'No roles';
-    return '<tr><td>'+esc(u.roblox_display_name||u.roblox_username||'Not linked')+'</td><td>'+esc(u.discord_username||'—')+'</td><td>'+esc(u.roblox_rank_name||'—')+'</td><td>'+esc(roles)+'</td><td>'+statusBadge(u.status)+'</td></tr>';
-  }).join(''):'<tr><td colspan="5" class="empty-cell">No members match these filters.</td></tr>';
-  const pages=Math.max(1,Math.ceil(state.memberTotal/15));
-  $('memberDirectoryCount').textContent=state.memberTotal.toLocaleString('en-IN')+' members · Page '+state.memberPage+' of '+pages;
-  $('memberPrev').disabled=state.memberPage<=1;$('memberNext').disabled=state.memberPage>=pages;
+  const quota=$('memberQuota').value,role=$('memberRole').value.trim(),strikes=$('memberStrikes').value,leave=$('memberLeave').value;
+  if(quota)query.set('quotaCategory',quota);if(role)query.set('roleKey',role);
+  if(strikes!=='')query.set('hasStrikes',strikes);if(leave!=='')query.set('onLeave',leave);
+  $('memberDirectoryRows').innerHTML='<tr><td colspan="7" class="empty-cell">Loading personnel records…</td></tr>';
+  try{
+    const body=await api('/members?'+query.toString()),rows=body.items||[];
+    state.memberPage=Number(body.page||page);state.memberTotal=Number(body.total||0);state.memberTotalPages=Number(body.totalPages||Math.max(1,Math.ceil(state.memberTotal/15)));
+    $('memberDirectoryRows').innerHTML=rows.length?rows.map(u=>{
+      const roles=(u.roles||[]).map(r=>r.name||r.key).join(', ')||'No roles';
+      const name=u.roblox_display_name||u.roblox_username||'Not linked';
+      const discord=u.discord_username||u.discord_id||'—';
+      return '<tr><td><strong class="member-name">'+esc(name)+'</strong><small class="member-subline">'+(u.roblox_username?'@'+esc(u.roblox_username):'Roblox not linked')+'</small></td><td><strong>'+esc(discord)+'</strong><small class="member-subline">'+esc(u.discord_id||'')+'</small></td><td>'+esc(u.roblox_rank_name||'Unranked')+'</td><td><div class="member-role-list">'+(u.roles||[]).slice(0,3).map(r=>'<span>'+esc(r.name||r.key)+'</span>').join('')+((u.roles||[]).length>3?'<span>+'+((u.roles||[]).length-3)+'</span>':'')+(!(u.roles||[]).length?'<span class="muted-dash">No roles</span>':'')+'</div></td><td>'+esc(u.quota_category||'NONE')+(u.quota_exempt?'<small class="member-subline">Exempt</small>':'')+'</td><td>'+statusBadge(u.status)+'</td><td><button class="btn btn-quiet btn-small" data-member-view="'+esc(u.discord_id)+'">View file</button></td></tr>';
+    }).join(''):'<tr><td colspan="7" class="empty-cell">No members match these filters. Try widening the search or resetting filters.</td></tr>';
+    $('memberDirectoryCount').textContent=state.memberTotal.toLocaleString('en-IN')+' members · Page '+state.memberPage+' of '+state.memberTotalPages;
+    $('memberResultTotal').textContent=state.memberTotal.toLocaleString('en-IN');$('memberPagePosition').textContent=state.memberPage+' / '+state.memberTotalPages;
+    const active=[$('memberStatus').value!=='ANY',!!quota,!!role,strikes!=='',leave!=='' ,!!search].filter(Boolean).length;
+    $('memberActiveFilters').textContent=String(active);$('memberFilterCaption').textContent=active? 'Filters applied to roster':'All personnel';
+    $('memberPrev').disabled=state.memberPage<=1;$('memberNext').disabled=state.memberPage>=state.memberTotalPages;
+  }catch(err){$('memberDirectoryRows').innerHTML='<tr><td colspan="7" class="empty-cell">'+esc(err.message)+'</td></tr>';throw err}
+}
+async function openMemberProfile(discordId){
+  $('memberProfilePanel').hidden=false;$('memberProfileTitle').textContent='Loading personnel file…';$('memberProfileSubtitle').textContent=discordId;$('memberProfileBody').innerHTML='<div class="empty-cell">Loading profile and service history…</div>';
+  $('memberProfilePanel').scrollIntoView({behavior:'smooth',block:'start'});
+  try{
+    const [profile,history]=await Promise.all([api('/members/'+encodeURIComponent(discordId)),api('/members/'+encodeURIComponent(discordId)+'/history?limit=30')]);
+    const u=profile.user||{},events=history.events||[];
+    $('memberProfileTitle').textContent=u.roblox_display_name||u.roblox_username||u.discord_username||discordId;
+    $('memberProfileSubtitle').textContent='Discord ID '+(u.discord_id||discordId)+' · '+(u.roblox_username?'@'+u.roblox_username:'Roblox account not linked');
+    const roles=(profile.roles||[]).map(r=>'<span class="member-profile-chip">'+esc(r.name||r.key)+'</span>').join('')||'<span class="muted-dash">No assigned database roles</span>';
+    const metrics=[['ACTIVE STRIKES',profile.activeStrikes||0],['ACTIVE NOTICES',(profile.activeNotices||[]).length],['LEAVE STATUS',profile.activeLeave?'On leave':'Available'],['QUOTA CATEGORY',u.quota_category||'NONE']];
+    const metricHtml=metrics.map(([label,value])=>'<div class="member-profile-metric"><span>'+esc(label)+'</span><strong>'+esc(value)+'</strong></div>').join('');
+    const timeline=events.length?events.map(e=>{const d=e.data||{};const desc=d.reason||d.event_type_name||d.eventTypeName||d.rank_name||d.roblox_rank_name||d.status||'Record updated';return '<div class="member-timeline-item"><i></i><div><strong>'+esc(String(e.kind||'activity').replaceAll('_',' '))+'</strong><p>'+esc(desc)+'</p><small>'+esc(dateTimeFmt(e.at))+'</small></div></div>'}).join(''):'<div class="empty-cell">No historical activity is available.</div>';
+    $('memberProfileBody').innerHTML='<div class="member-profile-metrics">'+metricHtml+'</div><div class="member-profile-section"><h4>Database roles</h4><div class="member-profile-chips">'+roles+'</div></div><div class="member-profile-columns"><section class="member-profile-section"><h4>Account details</h4><dl class="member-profile-details"><dt>Discord username</dt><dd>'+esc(u.discord_username||'—')+'</dd><dt>Discord ID</dt><dd>'+esc(u.discord_id||'—')+'</dd><dt>Roblox username</dt><dd>'+esc(u.roblox_username||'—')+'</dd><dt>Roblox rank</dt><dd>'+esc(u.roblox_rank_name||'—')+'</dd><dt>Member status</dt><dd>'+statusBadge(u.status)+'</dd><dt>Joined</dt><dd>'+esc(dateTimeFmt(u.joined_at))+'</dd><dt>Quota exemption</dt><dd>'+esc(u.quota_exempt?'Yes':'No')+'</dd><dt>Exemption reason</dt><dd>'+esc(u.quota_exempt_reason||'—')+'</dd></dl></section><section class="member-profile-section"><h4>Service history</h4><div class="member-timeline">'+timeline+'</div></section></div>';
+  }catch(err){$('memberProfileBody').innerHTML='<div class="empty-cell">'+esc(err.message)+'</div>'}
 }
 
 
@@ -356,7 +381,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   $('noticeExemption').checked=true;bind('noticeCreateForm','submit',submitNotice);bind('noticeCreateToggle','click',()=>{$('noticeCreatePanel').style.display=$('noticeCreatePanel').style.display==='none'?'block':'none'});bind('noticeCreateClose','click',()=>{$('noticeCreatePanel').style.display='none'});bind('noticeType','change',()=>{if($('noticeType').value==='INACTIVITY')$('noticeExemption').checked=true});bind('noticesReload','click',()=>loadNotices(1));bind('noticeApplyFilters','click',()=>loadNotices(1));bind('noticeClearFilters','click',()=>{$('noticeDiscordFilter').value='';$('noticeTypeFilter').value='';loadNotices(1)});bind('noticeDiscordFilter','keydown',e=>{if(e.key==='Enter')loadNotices(1)});bind('noticePrev','click',()=>loadNotices(Math.max(1,(state.noticePage||1)-1)));bind('noticeNext','click',()=>loadNotices((state.noticePage||1)+1));document.querySelectorAll('[data-notice-status]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-notice-status]').forEach(x=>x.classList.toggle('active',x===b));$('noticeStatusFilter').value=b.dataset.noticeStatus;loadNotices(1)}));
   bind('strikeIssueForm','submit',submitStrike);document.querySelectorAll('[data-strike-tab]').forEach(button=>button.addEventListener('click',()=>setStrikeWorkspaceTab(button.dataset.strikeTab)));document.querySelectorAll('[data-strike-record-tab]').forEach(button=>button.addEventListener('click',()=>setStrikeRecordTab(button.dataset.strikeRecordTab)));bind('strikeLookupBtn','click',loadStrikes);bind('strikeDiscordFilter','keydown',e=>{if(e.key==='Enter')loadStrikes()});
   document.addEventListener('input',e=>{if(e.target.matches('.permission-search')){const q=e.target.value.toLowerCase();e.target.closest('.permission-picker').querySelectorAll('.permission-option').forEach(row=>row.hidden=!row.textContent.toLowerCase().includes(q))}});document.addEventListener('change',e=>{const p=e.target.closest('.permission-picker');if(p&&e.target.matches('input[data-permission]'))updatePermissionPicker(p.id)});document.addEventListener('click',async e=>{const trigger=e.target.closest('.permission-picker-trigger');if(trigger){const root=trigger.closest('.permission-picker');document.querySelectorAll('.permission-picker.open').forEach(x=>{if(x!==root)x.classList.remove('open')});root.classList.toggle('open');trigger.setAttribute('aria-expanded',root.classList.contains('open')?'true':'false');return}const approveRemoval=e.target.closest('[data-approve-removal]');const dismissRemoval=e.target.closest('[data-dismiss-removal]');const cancel=e.target.closest('[data-cancel-notice]');const remove=e.target.closest('[data-remove-strike]');const recover=e.target.closest('[data-recover-strike]');try{if(approveRemoval){const reason=window.prompt('Approval note (optional):')??null;if(reason===null)return;await api('/removals/'+encodeURIComponent(approveRemoval.dataset.approveRemoval)+'/approve',{method:'POST',body:JSON.stringify({reason})});await loadRemovals(state.removalPage)}else if(dismissRemoval){const reason=window.prompt('Reason for dismissal (optional):')??null;if(reason===null)return;await api('/removals/'+encodeURIComponent(dismissRemoval.dataset.dismissRemoval)+'/dismiss',{method:'POST',body:JSON.stringify({reason})});await loadRemovals(state.removalPage)}else if(cancel){const reason=window.prompt('Reason for cancelling this notice (optional):')??null;if(reason===null)return;await api('/notices/'+encodeURIComponent(cancel.dataset.cancelNotice)+'/cancel',{method:'POST',body:JSON.stringify({reason})});toast('Notice cancelled.');await loadNotices(state.noticePage||1)}else if(remove){const reason=window.prompt('Reason for removing this strike (optional):')??null;if(reason===null)return;await api('/strikes/'+encodeURIComponent(remove.dataset.removeStrike)+'/remove',{method:'POST',body:JSON.stringify({reason})});await loadStrikes()}else if(recover){const reason=window.prompt('Reason for recovering this strike (optional):')??null;if(reason===null)return;await api('/strikes/'+encodeURIComponent(recover.dataset.recoverStrike)+'/recover',{method:'POST',body:JSON.stringify({reason})});await loadStrikes()}}catch(err){toast(err.message)}});
-  bind('memberSearchBtn','click',()=>loadMembers(1));
+  bind('memberSearchBtn','click',()=>loadMembers(1).catch(e=>toast(e.message)));\n  bind('memberApplyFilters','click',()=>loadMembers(1).catch(e=>toast(e.message)));\n  bind('memberReload','click',()=>loadMembers(state.memberPage).catch(e=>toast(e.message)));\n  bind('memberClearFilters','click',()=>{$('memberSearch').value='';$('memberStatus').value='ANY';$('memberQuota').value='';$('memberStrikes').value='';$('memberLeave').value='';$('memberRole').value='';loadMembers(1).catch(e=>toast(e.message))});\n  bind('memberFiltersToggle','click',()=>{const grid=$('memberFilterGrid'),hide=!grid.hidden;grid.hidden=hide;$('memberFiltersToggle').textContent=hide?'Show filters':'Hide filters';$('memberFiltersToggle').setAttribute('aria-expanded',String(!hide))});\n  bind('memberProfileClose','click',()=>{$('memberProfilePanel').hidden=true});\n  $('memberDirectoryRows').addEventListener('click',e=>{const button=e.target.closest('[data-member-view]');if(button)openMemberProfile(button.dataset.memberView)});
   bind('eventsReload','click',()=>loadEvents(1));
   bind('eventCreateToggle','click',async()=>{ $('eventCreatePanel').hidden=!$('eventCreatePanel').hidden;if(!$('eventCreatePanel').hidden){try{await loadEventOptions('')}catch(err){$('eventCreateStatus').textContent=err.message}} });
   bind('eventCreateClose','click',()=>{$('eventCreatePanel').hidden=true});
@@ -386,10 +411,10 @@ document.addEventListener('DOMContentLoaded',()=>{
   bind('attendanceSearch','keydown',e=>{if(e.key==='Enter')loadAttendance(1)});
   bind('attendancePrev','click',()=>loadAttendance(Math.max(1,state.attendancePage-1)));
   bind('attendanceNext','click',()=>loadAttendance(state.attendancePage+1));
-  bind('memberSearch','keydown',e=>{if(e.key==='Enter')loadMembers(1)});
-  bind('memberStatus','change',()=>loadMembers(1));
-  bind('memberPrev','click',()=>loadMembers(Math.max(1,state.memberPage-1)));
-  bind('memberNext','click',()=>loadMembers(state.memberPage+1));
+  bind('memberSearch','keydown',e=>{if(e.key==='Enter')loadMembers(1).catch(err=>toast(err.message))});
+  bind('memberStatus','change',()=>loadMembers(1).catch(e=>toast(e.message)));
+  bind('memberPrev','click',()=>loadMembers(Math.max(1,state.memberPage-1)).catch(e=>toast(e.message)));
+  bind('memberNext','click',()=>loadMembers(state.memberPage+1).catch(e=>toast(e.message)));
   bind('printBtn','click',()=>window.print());
   bind('asOfDate','change',refresh);
   document.querySelectorAll('.period').forEach(b=>b.addEventListener('click',()=>{
