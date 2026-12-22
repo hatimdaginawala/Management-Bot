@@ -53,7 +53,6 @@ export async function ensurePresent(data) {
 export async function ensurePresentBatch(rows, trx = null) {
   if (!rows || rows.length === 0) return { created: 0, skipped: 0 };
   return withDbErrors(async () => {
-    const conn = trx ?? db;
     let created = 0;
     let skipped = 0;
 
