@@ -206,7 +206,7 @@ export async function aggregateByStatusInWindow({ from, to } = {}) {
   return withDbErrors(async () => {
     const q = db('strikes');
     if (from) q.where('issued_at', '>=', from);
-    if (to) q.where('issued_at', '<=', to);
+    if (to) q.where('issued_at', '<', to);
     const rows = await q.groupBy('status').select('status').count({ count: '*' });
     const out = {};
     for (const r of rows) out[r.status] = Number(r.count);
@@ -221,7 +221,7 @@ export async function countIssuedInWindow({ from, to }) {
   return withDbErrors(async () => {
     const q = db('strikes');
     if (from) q.where('issued_at', '>=', from);
-    if (to) q.where('issued_at', '<=', to);
+    if (to) q.where('issued_at', '<', to);
     const [row] = await q.count({ count: '*' });
     return Number(row.count);
   }, { ...CTX, method: 'countIssuedInWindow' });
