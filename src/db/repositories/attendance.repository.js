@@ -220,13 +220,25 @@ export async function list({
 /**
  * Attendance history for a single user, including removed rows.
  */
-export async function historyForDiscordId(discordId, { limit = 50 } = {}) {
+export async function historyForDiscordId(discordId, { page = 1, pageSize = 50 } = {}) {
   return withDbErrors(async () => {
-    const rows = await db('attendance')
-      .where({ discord_id: discordId })
+    const q = db('attendance').where({ discord_id: discordId });
+    const [countRow] = await q.clone().count({ count: '*' });
+    const [activeRow] = await q.clone().where({ active: true }).count({ count: '*' });
+    const total = Number(countRow.count);
+    const activeCount = Number(activeRow.count);
+    const offset = (Math.max(1, page) - 1) * pageSize;
+    const rows = await q
+      .clone()
       .orderBy('event_at', 'desc')
-      .limit(Math.min(200, Math.max(1, limit)));
-    return convertRows(rows, { booleanFields: BOOLEAN_FIELDS });
+      .limit(pageSize)
+      .offset(offset);
+    return {
+      items: convertRows(rows, { booleanFields: BOOLEAN_FIELDS }),
+      total,
+      activeCount,
+      inactiveCount: total - activeCount,
+    };
   }, { ...CTX, method: 'historyForDiscordId' });
 }
 
