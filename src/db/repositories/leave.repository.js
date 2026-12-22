@@ -139,6 +139,32 @@ export async function expireDue(asOf = new Date()) {
 }
 
 /**
+ * Atomically claim and expire due leaves. Row locks prevent two job
+ * workers from notifying the same leave transition.
+ */
+export async function expireDueWithRows(asOf = new Date()) {
+  return withDbErrors(async () => db.transaction(async (trx) => {
+    const rows = await trx('leaves')
+      .where({ status: 'APPROVED' })
+      .where('end_at', '<=', asOf)
+      .orderBy('id', 'asc')
+      .forUpdate()
+      .skipLocked();
+    if (rows.length === 0) return [];
+    const ids = rows.map((row) => row.id);
+    await trx('leaves')
+      .whereIn('id', ids)
+      .where({ status: 'APPROVED' })
+      .update({ status: 'EXPIRED', expired_at: asOf });
+    return convertRows(rows.map((row) => ({
+      ...row,
+      status: 'EXPIRED',
+      expired_at: asOf,
+    })));
+  }), { ...CTX, method: 'expireDueWithRows' });
+}
+
+/**
  * Return all APPROVED leaves that will expire soon.
  * Used by the expiration job to send DMs.
  */
