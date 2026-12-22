@@ -410,7 +410,7 @@ export async function cancelEvent(actorDiscordId, eventId, { reason = null, clie
     }, trx);
 
     if (previousStatus === 'APPROVED') {
-      await attendanceRepo.deleteByEvent(existing.id, trx);
+      await attendanceRepo.deactivateByEvent(existing.id, { removedBy: actorDiscordId, reason: reason || 'Event cancelled' }, trx);
     }
   });
 
@@ -449,51 +449,58 @@ export async function updateEvent(actorDiscordId, eventId, patch) {
   const event = await eventRepo.findById(eventId);
   if (!event) throw new NotFoundError('Event', { id: String(eventId) });
 
+  const beforeAttendees = await eventAttendeeRepo.listByEvent(event.id);
   const before = {
     proofUrl: event.proof_url,
     notes: event.notes,
-    attendeeCount: (await eventAttendeeRepo.listByEvent(event.id)).length,
+    attendeeCount: beforeAttendees.length,
     cohostDiscordId: event.cohost_discord_id,
   };
 
-  let attendeesChanged = false;
-  let newEntries = null;
-
+  const updates = {};
   if (patch.proofUrl !== undefined) {
-    if (!/^https?:\/\//i.test(String(patch.proofUrl))) {
+    const proofUrl = String(patch.proofUrl).trim();
+    if (!/^https?:\\/\\//i.test(proofUrl)) {
       throw new ValidationError('Proof URL must start with http:// or https://');
     }
-    await eventRepo.updateById(event.id, { proofUrl: String(patch.proofUrl).trim() });
+    updates.proofUrl = proofUrl;
   }
-  if (patch.notes !== undefined) {
-    await eventRepo.updateById(event.id, { notes: String(patch.notes).slice(0, 2000) });
-  }
+  if (patch.notes !== undefined) updates.notes = String(patch.notes).slice(0, 2000);
   if (patch.cohost !== undefined) {
     const cohost = await resolveCohost(patch.cohost, event.host_discord_id);
-    await eventRepo.updateById(event.id, {
-      cohostUserId: cohost?.cohostUserId ?? null,
-      cohostDiscordId: cohost?.cohostDiscordId ?? null,
-      cohostDiscordUsername: cohost?.cohostDiscordUsername ?? null,
-    });
+    updates.cohostUserId = cohost?.cohostUserId ?? null;
+    updates.cohostDiscordId = cohost?.cohostDiscordId ?? null;
+    updates.cohostDiscordUsername = cohost?.cohostDiscordUsername ?? null;
   }
+
+  let newEntries = null;
   if (patch.attendees !== undefined) {
     if (!Array.isArray(patch.attendees) || patch.attendees.length === 0) {
       throw new ValidationError('Attendees array cannot be empty.');
     }
     newEntries = normalizeAttendees(patch.attendees, event.host_discord_id);
     newEntries = await resolveAttendeeUsers(newEntries);
-    attendeesChanged = true;
+    if (newEntries.length === 0) {
+      throw new ValidationError('No valid attendees after removing the host and duplicates.');
+    }
   }
 
-  if (attendeesChanged) {
-    await db.transaction(async (trx) => {
-      await eventAttendeeRepo.replaceForEvent(event.id, newEntries, trx);
+  await db.transaction(async (trx) => {
+    if (Object.keys(updates).length > 0) {
+      await eventRepo.updateById(event.id, updates, trx);
+    }
+    if (newEntries) {
+      const attendeeRows = await eventAttendeeRepo.replaceForEvent(event.id, newEntries, trx);
       if (event.status === 'APPROVED') {
-        await attendanceRepo.deleteByEvent(event.id, trx);
-        await writeAttendanceForEvent(event, newEntries, trx);
+        await attendanceRepo.deactivateByEvent(
+          event.id,
+          { removedBy: actorDiscordId, reason: 'Event attendee list updated' },
+          trx
+        );
+        await writeAttendanceForEvent(event, attendeeRows, trx);
       }
-    });
-  }
+    }
+  });
 
   const updated = await eventRepo.findById(event.id);
   const attendees = await eventAttendeeRepo.listByEvent(event.id);
