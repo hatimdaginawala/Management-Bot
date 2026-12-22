@@ -58,5 +58,6 @@ router.post('/removals/:id/dismiss', requireDashboardPermission('removal.dismiss
 
 router.get('/overview', requireDashboardPermission('statistics.view'), asyncHandler(ctrl.overview));
 router.get('/reports', requireDashboardPermission('reports.view'), asyncHandler(ctrl.reports));
+router.get('/reports/:id', requireDashboardPermission('reports.view'), asyncHandler(ctrl.report));
 router.get('/audit', requireDashboardPermission('audit.view'), asyncHandler(ctrl.audit));
 export default router;
