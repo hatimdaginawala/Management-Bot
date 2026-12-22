@@ -1,11 +1,14 @@
 import { EmbedBuilder } from 'discord.js';
 import * as outboxRepo from '../db/repositories/notificationOutbox.repository.js';
 import logger from '../config/logger.js';
+import * as settingsService from './settings.service.js';
 
 export async function processNotificationOutbox(client, { limit = 50 } = {}) {
   if (!client) return { sent: 0, failed: 0, skipped: true };
 
   await outboxRepo.recoverStaleClaims(new Date(Date.now() - 10 * 60_000));
+  const settings = await settingsService.getSettings();
+  const dmEnabled = settings?.notifications?.dmAffectedUser ?? true;
   const items = await outboxRepo.claimDue(limit);
   let sent = 0;
   let failed = 0;
@@ -17,6 +20,11 @@ export async function processNotificationOutbox(client, { limit = 50 } = {}) {
         : item.payload_json;
 
       if (item.notification_type === 'DM') {
+        if (!dmEnabled) {
+          await outboxRepo.markSent(item.id);
+          sent++;
+          continue;
+        }
         const user = await client.users.fetch(item.recipient_discord_id);
         const embed = new EmbedBuilder()
           .setColor(Number(payload.color) || 0x5865F2)
