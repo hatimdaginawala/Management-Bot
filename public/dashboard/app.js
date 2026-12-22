@@ -1,4 +1,4 @@
-const state={reportPage:1,reportTotal:0,reportPages:1,permissionCatalogue:[],period:'weekly',charts:{},permissions:new Set(),me:null,memberPage:1,memberTotal:0,memberTotalPages:1,eventPage:1,eventTotal:0,attendancePage:1,attendanceTotal:0,leavePage:1,leaveTotal:0,removalPage:1,removalTotal:0};
+const state={reportPage:1,reportTotal:0,reportPages:1,permissionCatalogue:[],period:'weekly',charts:{},permissions:new Set(),me:null,memberPage:1,memberTotal:0,memberTotalPages:1,eventPage:1,eventTotal:0,attendancePage:1,attendanceTotal:0,attendanceTotalPages:1,leavePage:1,leaveTotal:0,removalPage:1,removalTotal:0};
 const $=id=>document.getElementById(id);
 const num=v=>Number(v||0).toLocaleString('en-IN');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -154,13 +154,26 @@ async function performEventAction(action,id){
 }
 async function loadAttendance(page=state.attendancePage){
   const query=new URLSearchParams({page:String(page),pageSize:'15'});
-  const search=$('attendanceSearch').value.trim();if(search)query.set('userDiscordId',search);
-  const d=await api('/attendance?'+query.toString());const rows=d.items||[];
-  state.attendancePage=d.page||page;state.attendanceTotal=d.total||0;
-  $('attendanceRows').innerHTML=rows.length?rows.map(a=>'<tr><td>'+dateFmt(a.event_at)+'</td><td>'+esc(a.discord_id||'—')+'</td><td>'+esc(a.event_type_key||'—')+'</td><td>'+esc(a.status||'—')+'</td><td>'+statusBadge(a.active?'ACTIVE':'INACTIVE')+'</td></tr>').join(''):'<tr><td colspan="5" class="empty-cell">No attendance records found.</td></tr>';
-  const pages=Math.max(1,Math.ceil(state.attendanceTotal/15));$('attendanceCount').textContent=state.attendanceTotal.toLocaleString('en-IN')+' records · Page '+state.attendancePage+' of '+pages;
-  $('attendancePrev').disabled=state.attendancePage<=1;$('attendanceNext').disabled=state.attendancePage>=pages;
+  const search=$('attendanceSearch').value.trim(),type=$('attendanceEventType').value.trim(),from=$('attendanceFrom').value,to=$('attendanceTo').value;
+  if(search)query.set('userDiscordId',search);if(type)query.set('eventTypeKey',type);if(from)query.set('from',from);if(to)query.set('to',to);
+  const view=$('attendanceStatusFilter').value;
+  if(view==='ACTIVE')query.set('active','true');else if(view==='INACTIVE')query.set('active','false');else query.set('includeInactive','true');
+  $('attendanceRows').innerHTML='<tr><td colspan="6" class="empty-cell">Loading attendance records…</td></tr>';
+  try{
+    const d=await api('/attendance?'+query.toString()),rows=d.items||[];
+    state.attendancePage=Number(d.page||page);state.attendanceTotal=Number(d.total||0);state.attendanceTotalPages=Number(d.totalPages||Math.max(1,Math.ceil(state.attendanceTotal/15)));
+    $('attendanceRows').innerHTML=rows.length?rows.map(a=>{
+      const active=a.active===true,source=a.status==='MANUAL_ADDED'?'Manual addition':a.status==='MANUAL_REMOVED'?'Manual removal':'Event attendance';
+      const note=a.reason||'—',actor=active?(a.added_by?'Added by '+a.added_by:'—'):(a.removed_by?'Removed by '+a.removed_by:'—');
+      return '<tr><td><strong>'+dateTimeFmt(a.event_at)+'</strong><small class="attendance-subline">Record #'+esc(a.id)+'</small></td><td><strong>'+esc(a.discord_id||'—')+'</strong></td><td>'+esc(a.event_type_key||'—')+'</td><td>'+statusBadge(active?'ACTIVE':(a.status||'INACTIVE'))+'</td><td><span class="attendance-source">'+esc(source)+'</span><small class="attendance-subline">'+esc(actor)+'</small></td><td class="attendance-note">'+esc(note)+'</td></tr>';
+    }).join(''):'<tr><td colspan="6" class="empty-cell">No attendance records match these filters.</td></tr>';
+    $('attendanceCount').textContent=state.attendanceTotal.toLocaleString('en-IN')+' records · Page '+state.attendancePage+' of '+state.attendanceTotalPages;
+    $('attendanceResultTotal').textContent=state.attendanceTotal.toLocaleString('en-IN');$('attendancePagePosition').textContent=state.attendancePage+' / '+state.attendanceTotalPages;
+    $('attendanceViewLabel').textContent=view==='ANY'?'All records':view==='ACTIVE'?'Active':'Removed';$('attendanceFilterCaption').textContent=[search?'Member filtered':'All members',type?'Event type filtered':'All event types',from||to?'Date range applied':'All dates'].join(' · ');
+    $('attendancePrev').disabled=state.attendancePage<=1;$('attendanceNext').disabled=state.attendancePage>=state.attendanceTotalPages;
+  }catch(err){$('attendanceRows').innerHTML='<tr><td colspan="6" class="empty-cell">'+esc(err.message)+'</td></tr>';throw err}
 }
+
 async function loadMembers(page=state.memberPage){
   const query=new URLSearchParams({page:String(page),pageSize:'15',status:$('memberStatus').value});
   const search=$('memberSearch').value.trim();if(search)query.set('search',search);
@@ -404,7 +417,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   $('eventDecisionArea').addEventListener('click',async e=>{const button=e.target.closest('[data-event-approve],[data-event-reject],[data-event-cancel]');if(!button)return;const action=button.hasAttribute('data-event-approve')?'approve':button.hasAttribute('data-event-reject')?'reject':'cancel';const id=button.dataset.eventApprove||button.dataset.eventReject||button.dataset.eventCancel;await performEventAction(action,id)});
   bind('eventsPrev','click',()=>loadEvents(Math.max(1,state.eventPage-1)));
   bind('eventsNext','click',()=>loadEvents(state.eventPage+1));
-  bind('attendanceReload','click',()=>loadAttendance(1));
+  bind('attendanceReload','click',()=>loadAttendance(state.attendancePage).catch(e=>toast(e.message)));\n  bind('attendanceApplyFilters','click',()=>loadAttendance(1).catch(e=>toast(e.message)));\n  bind('attendanceClearFilters','click',()=>{$('attendanceSearch').value='';$('attendanceEventType').value='';$('attendanceFrom').value='';$('attendanceTo').value='';$('attendanceStatusFilter').value='ACTIVE';document.querySelectorAll('[data-attendance-status]').forEach(x=>x.classList.toggle('active',x.dataset.attendanceStatus==='ACTIVE'));loadAttendance(1).catch(e=>toast(e.message))});\n  document.querySelectorAll('[data-attendance-status]').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('[data-attendance-status]').forEach(x=>x.classList.toggle('active',x===button));$('attendanceStatusFilter').value=button.dataset.attendanceStatus;loadAttendance(1).catch(e=>toast(e.message))}));
   bind('leaveRequestForm','submit',submitLeave);
   bind('leaveReload','click',()=>loadLeaves(1));
   bind('leaveApplyFilters','click',()=>loadLeaves(1));
@@ -414,9 +427,9 @@ document.addEventListener('DOMContentLoaded',()=>{
   bind('leavePrev','click',()=>loadLeaves(Math.max(1,state.leavePage-1)));
   bind('leaveNext','click',()=>loadLeaves(state.leavePage+1));
   $('leaveRows').addEventListener('click',async e=>{const approve=e.target.closest('[data-leave-approve]'),reject=e.target.closest('[data-leave-reject]'),end=e.target.closest('[data-leave-end]');try{if(approve)await performLeaveAction('approve',approve.dataset.leaveApprove);else if(reject)await performLeaveAction('reject',reject.dataset.leaveReject);else if(end)await performLeaveAction('end',end.dataset.leaveEnd)}catch(err){toast(err.message)}});
-  bind('attendanceSearch','keydown',e=>{if(e.key==='Enter')loadAttendance(1)});
-  bind('attendancePrev','click',()=>loadAttendance(Math.max(1,state.attendancePage-1)));
-  bind('attendanceNext','click',()=>loadAttendance(state.attendancePage+1));
+  bind('attendanceSearch','keydown',e=>{if(e.key==='Enter')loadAttendance(1).catch(err=>toast(err.message))});
+  bind('attendancePrev','click',()=>loadAttendance(Math.max(1,state.attendancePage-1)).catch(e=>toast(e.message)));
+  bind('attendanceNext','click',()=>loadAttendance(state.attendancePage+1).catch(e=>toast(e.message)));
   bind('memberSearch','keydown',e=>{if(e.key==='Enter')loadMembers(1).catch(err=>toast(err.message))});
   bind('memberStatus','change',()=>loadMembers(1).catch(e=>toast(e.message)));
   bind('memberPrev','click',()=>loadMembers(Math.max(1,state.memberPage-1)).catch(e=>toast(e.message)));
