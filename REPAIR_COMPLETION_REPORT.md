@@ -189,3 +189,18 @@ The latest push and pull-request workflows are green. PR #1 remains in draft for
 
 **PR:** https://github.com/hatimdaginawala/Management-Bot/pull/1  
 **Second audit details:** [SECOND_AUDIT_REPORT.md](./SECOND_AUDIT_REPORT.md)
+
+
+## Command dashboard addition (23 December 2026)
+
+Added a single-page 24th Guard Rifles analytics viewer at `public/dashboard/`, served by Express at `/dashboard/`.
+
+- Built with semantic HTML, custom responsive CSS and vanilla JavaScript.
+- Uses Chart.js from jsDelivr for event composition, quota outcomes and member status visualisations.
+- Uses the supplied 24th insignia asset.
+- Includes daily/weekly/monthly period selection, an as-of date, operational KPI cards, top hosts/attendees, member status and quota category breakdowns, Roblox rank distribution, and recent reports.
+- Reads existing protected endpoints: statistics daily/weekly/monthly/members, attendance stats and reports list. It does not mutate records or trigger report generation.
+- The API key is entered by the operator and stored only in browser session storage. It is not embedded in frontend source.
+- Added a dashboard setup guide at `public/dashboard/README.md`.
+
+The dashboard/static-serving changes were committed after the previously recorded green repair workflow run. They have not been represented as covered by the earlier 16-test result. A fresh validation of the dashboard changes is still required before merge.
