@@ -503,3 +503,60 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   #memberDirectory .directory-footer>div{width:100%}
   #memberDirectory .directory-footer button{flex:1}
 }
+
+
+/* Events workspace: focused, scannable event register */
+#eventManagement{max-width:1480px}
+#eventManagement>.section-heading{align-items:flex-end;gap:18px;margin-bottom:20px}
+#eventManagement>.section-heading>div{position:relative}
+#eventManagement>.section-heading .eyebrow{color:#d0787d}
+#eventManagement>.section-heading h2{font-size:clamp(27px,3vw,34px);letter-spacing:.35px}
+#eventManagement>.section-heading .section-note{white-space:nowrap;border:1px solid rgba(190,83,91,.28);background:rgba(117,20,27,.13);padding:8px 12px;border-radius:999px;color:#c6a5a4}
+#eventManagement>.panel{position:relative;overflow:hidden;padding:0;background:linear-gradient(145deg,rgba(94,24,30,.13),transparent 34%),#171619;border-color:#443035;box-shadow:0 18px 48px rgba(0,0,0,.18)}
+#eventManagement>.panel:before{content:"";position:absolute;inset:0 0 auto;height:2px;background:linear-gradient(90deg,#8e1821,#d66a70 48%,transparent 88%);opacity:.9}
+#eventManagement .directory-toolbar{display:flex;align-items:center;justify-content:space-between;padding:20px 21px 17px;margin:0;border-bottom:1px solid #382a2e;background:rgba(30,22,25,.56)}
+#eventManagement .directory-toolbar:before{content:"EVENT RECORDS";display:block;margin-right:auto;color:#b7a3a3;font:700 10px "Space Grotesk",sans-serif;letter-spacing:1.7px}
+#eventManagement #eventStatusFilter{min-width:190px;max-width:240px;min-height:40px;padding:9px 35px 9px 12px;border:1px solid #56363b;border-radius:9px;background-color:#21191d;color:#f0e5e4;font-size:11px}
+#eventManagement #eventsReload{min-height:40px;padding:0 15px;border-color:#654047;background:#2a1b20;color:#f0dfe0;border-radius:9px}
+#eventManagement #eventsReload:hover{border-color:#bd666d;background:#3a2026}
+#eventManagement .table-wrap{margin:0;padding:0 20px;overflow-x:auto}
+#eventManagement table{min-width:720px;border-collapse:separate;border-spacing:0}
+#eventManagement thead{background:#21191d}
+#eventManagement th{position:sticky;top:0;padding:15px 13px;color:#a98d90;font-size:9px;letter-spacing:1.35px;border-bottom:1px solid #50343a;background:#21191d}
+#eventManagement td{padding:16px 13px;color:#e0d7d7;font-size:11px;border-bottom:1px solid rgba(92,65,69,.38);vertical-align:middle}
+#eventManagement tbody tr{transition:background .16s ease}
+#eventManagement tbody tr:hover td{background:rgba(151,43,52,.09);color:#fff}
+#eventManagement tbody tr:last-child td{border-bottom:0}
+#eventManagement td:nth-child(1){color:#c0aeb0;font-variant-numeric:tabular-nums}
+#eventManagement td:nth-child(2){color:#f4e9e8;font-weight:700;letter-spacing:.15px}
+#eventManagement td:nth-child(3){color:#cbbfc0}
+#eventManagement td:nth-child(4){font:600 12px "Space Grotesk",sans-serif;color:#e8c6c7;font-variant-numeric:tabular-nums}
+#eventManagement .status-badge{display:inline-flex;align-items:center;justify-content:center;min-width:86px;padding:6px 10px;border:1px solid transparent;border-radius:999px;font-size:9px;font-weight:700;letter-spacing:.65px}
+#eventManagement .status-badge.success{background:rgba(65,151,111,.13);border-color:rgba(105,185,149,.28);color:#8bd0ad}
+#eventManagement .status-badge.warning{background:rgba(190,143,64,.13);border-color:rgba(201,165,106,.3);color:#e3c184}
+#eventManagement .status-badge.danger{background:rgba(176,57,64,.14);border-color:rgba(211,74,79,.3);color:#ed9699}
+#eventManagement .status-badge.neutral{background:rgba(139,130,136,.12);border-color:rgba(154,145,151,.22);color:#b9b0b5}
+#eventManagement .empty-cell{height:150px;color:#92868a;font-size:11px}
+#eventManagement .directory-footer{margin:0 20px;padding:16px 0 19px;border-top:1px solid #382a2e;color:#a99598}
+#eventManagement .directory-footer>span{font-variant-numeric:tabular-nums;letter-spacing:.15px}
+#eventManagement .directory-footer button{min-width:94px;min-height:36px;border-radius:8px;border-color:#50383d;background:#21191d;color:#e6d9da}
+#eventManagement .directory-footer button:not(:disabled):hover{border-color:#b65b63;background:#352027}
+#eventManagement .directory-footer button:disabled{opacity:.35;cursor:not-allowed}
+@media(max-width:760px){
+  #eventManagement>.section-heading{align-items:flex-start;flex-direction:column}
+  #eventManagement>.section-heading .section-note{white-space:normal}
+  #eventManagement .directory-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;padding:15px}
+  #eventManagement .directory-toolbar:before{grid-column:1/-1;margin:0 0 3px}
+  #eventManagement #eventStatusFilter{min-width:0;max-width:none;width:100%}
+  #eventManagement #eventsReload{padding:0 11px}
+  #eventManagement .table-wrap{padding:0 12px}
+  #eventManagement .directory-footer{margin:0 14px}
+}
+@media(max-width:480px){
+  #eventManagement .directory-toolbar{grid-template-columns:1fr}
+  #eventManagement .directory-toolbar:before{grid-column:auto}
+  #eventManagement #eventStatusFilter,#eventManagement #eventsReload{width:100%;max-width:none}
+  #eventManagement .directory-footer{align-items:stretch;flex-direction:column}
+  #eventManagement .directory-footer>div{width:100%}
+  #eventManagement .directory-footer button{flex:1}
+}
