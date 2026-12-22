@@ -12,21 +12,25 @@ export async function run({ client = null } = {}) {
   const now = new Date();
 
   // ---------- Leaves ----------
-  // Pre-fetch the leaves that are about to expire so we can DM each user.
-  const dueLeaves = client
-    ? await leaveRepo.findDueForExpiry(now)
-    : [];
+  // Claim and transition each due leave once before sending notifications.
+  const expiredLeaves = await leaveRepo.expireDueWithRows(now);
+  const leavesExpired = expiredLeaves.length;
 
-  const leavesExpired = await leaveService.expireLeaves({ asOf: now });
-
-  if (client && dueLeaves.length > 0) {
-    for (const leave of dueLeaves) {
-      await dmLeaveUser(client, leave, {
-        title: 'Leave Ended',
-        color: COLORS.INFO,
-        extraLine:
-          'Your leave has ended. You are once again subject to weekly quota — welcome back!',
-      });
+  if (client && expiredLeaves.length > 0) {
+    for (const leave of expiredLeaves) {
+      try {
+        await dmLeaveUser(client, leave, {
+          title: 'Leave Ended',
+          color: COLORS.INFO,
+          extraLine:
+            'Your leave has ended. You are once again subject to weekly quota — welcome back!',
+        });
+      } catch (err) {
+        logger.warn(
+          { leaveId: leave.id, err: err.message },
+          'Leave expiry notification failed'
+        );
+      }
     }
   }
 
