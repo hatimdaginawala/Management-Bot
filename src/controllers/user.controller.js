@@ -14,7 +14,7 @@ export async function listUsers(req, res) {
 
 export async function getUser(req, res) {
   const profile = await userService.getMemberProfile(req.params.discordId);
-  if (profile) {
+  if (!profile) {
     return res.status(404).json({
       success: false,
       error: { code: 'NOT_FOUND', message: 'User not found.' },
@@ -27,7 +27,7 @@ export async function getUserHistory(req, res) {
   const history = await userService.getMemberHistory(req.params.discordId, {
     limit: req.query.limit,
   });
-  if (history) {
+  if (!history) {
     return res.status(404).json({
       success: false,
       error: { code: 'NOT_FOUND', message: 'User not found.' },
