@@ -22,6 +22,8 @@
       <a class="nav" href="#eventManagement" id="eventsNav"><span class="nav-icon">◈</span> Events</a>
       <a class="nav" href="#attendanceManagement" id="attendanceNav"><span class="nav-icon">✓</span> Attendance records</a>
       <a class="nav" href="#leaveManagement" id="leaveNav"><span class="nav-icon">◷</span> Leave management</a>
+      <a class="nav" href="#noticeManagement" id="noticesNav" style="display:none"><span class="nav-icon">▣</span> Notices</a>
+      <a class="nav" href="#strikeManagement" id="strikesNav" style="display:none"><span class="nav-icon">!</span> Strikes</a>
       <a class="nav" href="#members"><span class="nav-icon">♙</span> Member intelligence</a>
       <a class="nav" href="#memberDirectory" id="memberDirectoryNav"><span class="nav-icon">♟</span> Member directory</a>
       <a class="nav" href="#reports"><span class="nav-icon">▤</span> Reports archive</a>
@@ -123,6 +125,45 @@
           <div class="directory-toolbar"><select id="leaveStatusFilter" aria-label="Filter leave requests"><option value="PENDING">Pending</option><option value="ANY">All statuses</option><option value="APPROVED">Approved</option><option value="REJECTED">Rejected</option><option value="EXPIRED">Expired</option></select></div>
           <div class="table-wrap"><table><thead><tr><th>MEMBER</th><th>START</th><th>END</th><th>REASON</th><th>STATUS</th></tr></thead><tbody id="leaveRows"><tr><td colspan="5" class="empty-cell">No leave requests loaded.</td></tr></tbody></table></div>
           <div class="directory-footer"><span id="leaveCount">No records loaded</span><div><button class="btn btn-quiet btn-small" id="leavePrev" disabled>Previous</button><button class="btn btn-quiet btn-small" id="leaveNext" disabled>Next</button></div></div>
+        </article>
+      </section>
+
+      <section class="section-block" id="noticeManagement" style="display:none">
+        <div class="section-heading"><div><div class="eyebrow">PERSONNEL ADMINISTRATION</div><h2>Notice management</h2></div><span class="section-note">Notices and quota-exemption records</span></div>
+        <article class="panel" id="noticeCreatePanel" style="display:none">
+          <div class="panel-head"><div><h3>Create a notice</h3><p>Notice creation is recorded against the authenticated administrator.</p></div></div>
+          <form id="noticeCreateForm" class="directory-toolbar">
+            <input id="noticeTarget" type="text" placeholder="Target Discord ID" required>
+            <select id="noticeType" required><option value="INACTIVITY">Inactivity</option><option value="WARNING">Warning</option><option value="ADMINISTRATIVE">Administrative</option><option value="OTHER">Other</option></select>
+            <input id="noticeReason" type="text" minlength="3" maxlength="500" placeholder="Reason" required>
+            <label class="date-field">START <input id="noticeStart" type="datetime-local"></label>
+            <label class="date-field">END <input id="noticeEnd" type="datetime-local"></label>
+            <label class="inline-check"><input id="noticeExemption" type="checkbox"> Grant quota exemption</label>
+            <button class="btn btn-primary btn-small" type="submit">Create notice</button>
+          </form>
+          <p class="section-note" id="noticeCreateStatus" role="status"></p>
+        </article>
+        <article class="panel" style="margin-top:13px">
+          <div class="panel-head"><div><h3>Notice register</h3><p>Active, expired and cancelled notices</p></div><button class="btn btn-quiet btn-small" id="noticesReload">↻ Reload</button></div>
+          <div class="directory-toolbar"><select id="noticeStatusFilter"><option value="ACTIVE">Active</option><option value="ANY">All statuses</option><option value="EXPIRED">Expired</option><option value="CANCELLED">Cancelled</option></select><input id="noticeDiscordFilter" type="search" placeholder="Filter by Discord ID"><select id="noticeTypeFilter"><option value="">All types</option><option value="INACTIVITY">Inactivity</option><option value="WARNING">Warning</option><option value="ADMINISTRATIVE">Administrative</option><option value="OTHER">Other</option></select></div>
+          <div class="table-wrap"><table><thead><tr><th>MEMBER</th><th>TYPE</th><th>REASON</th><th>START</th><th>END</th><th>QUOTA EXEMPT</th><th>STATUS</th><th>ACTION</th></tr></thead><tbody id="noticeRows"><tr><td colspan="8" class="empty-cell">No notices loaded.</td></tr></tbody></table></div>
+          <div class="directory-footer"><span id="noticeCount">No records loaded</span><div><button class="btn btn-quiet btn-small" id="noticePrev" disabled>Previous</button><button class="btn btn-quiet btn-small" id="noticeNext" disabled>Next</button></div></div>
+        </article>
+      </section>
+      <section class="section-block" id="strikeManagement" style="display:none">
+        <div class="section-heading"><div><div class="eyebrow">DISCIPLINARY RECORDS</div><h2>Strike management</h2></div><span class="section-note">Active strikes and resolution history</span></div>
+        <article class="panel" id="strikeIssuePanel" style="display:none">
+          <div class="panel-head"><div><h3>Issue a manual strike</h3><p>Requires an existing member Discord ID and a reason.</p></div></div>
+          <form id="strikeIssueForm" class="directory-toolbar"><input id="strikeTarget" type="text" placeholder="Target Discord ID" required><input id="strikeReason" type="text" minlength="3" maxlength="500" placeholder="Reason for strike" required><button class="btn btn-primary btn-small" type="submit">Issue strike</button></form>
+          <p class="section-note" id="strikeIssueStatus" role="status"></p>
+        </article>
+        <article class="panel" style="margin-top:13px">
+          <div class="panel-head"><div><h3>Member strike lookup</h3><p>Enter a Discord ID to inspect active strikes and history.</p></div></div>
+          <div class="directory-toolbar"><input id="strikeDiscordFilter" type="search" placeholder="Member Discord ID"><button class="btn btn-quiet btn-small" id="strikeLookupBtn">Look up</button></div>
+          <div class="section-heading"><h3>Active strikes</h3></div>
+          <div class="table-wrap"><table><thead><tr><th>ISSUED</th><th>TYPE</th><th>REASON</th><th>STATUS</th><th>ACTION</th></tr></thead><tbody id="activeStrikeRows"><tr><td colspan="5" class="empty-cell">Enter a Discord ID to load records.</td></tr></tbody></table></div>
+          <div class="section-heading" style="margin-top:22px"><h3>Strike history</h3></div>
+          <div class="table-wrap"><table><thead><tr><th>ISSUED</th><th>TYPE</th><th>REASON</th><th>STATUS</th><th>RESOLUTION</th></tr></thead><tbody id="strikeHistoryRows"><tr><td colspan="5" class="empty-cell">No history loaded.</td></tr></tbody></table></div>
         </article>
       </section>
       <section class="section-block" id="reports">
