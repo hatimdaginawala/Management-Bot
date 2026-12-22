@@ -40,6 +40,9 @@ export async function createLeaveRequest(discordId, {
   if (!user) throw new NotFoundError('User', { discordId });
 
   const leave = await db.transaction(async (trx) => {
+    // Serialize requests for the same user so concurrent submissions cannot
+    // both pass the pending/overlap checks.
+    await trx('users').where({ id: user.id }).forUpdate().first();
     const existingPending = await leaveRepo.findPendingForUser(user.id, trx);
     if (existingPending) {
       throw new ConflictError('You already have a pending leave request.');
