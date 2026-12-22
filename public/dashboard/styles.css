@@ -5,3 +5,5 @@
 .page-hidden{display:none!important}
 
 .inline-check{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:10px}.inline-check input{accent-color:var(--red2)}
+
+.permission-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.permission-group{padding:13px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.02)}.permission-group strong{display:block;margin-bottom:9px;color:var(--text);font-size:11px}.permission-group div{display:flex;flex-wrap:wrap;gap:6px}.permission-group span{padding:4px 7px;border-radius:5px;background:rgba(255,255,255,.05);color:var(--muted);font-size:10px}
