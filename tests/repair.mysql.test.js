@@ -525,6 +525,7 @@ test('notification outbox retries failed Discord delivery and marks successful d
       dedupeKey: suffix,
       notificationType: 'CHANNEL',
       payload: { channelId: 'test-channel', content: 'Outbox delivery test' },
+      nextAttemptAt: new Date(Date.now() - 5_000),
     });
   });
 
