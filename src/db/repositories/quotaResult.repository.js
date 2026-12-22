@@ -111,7 +111,7 @@ export async function aggregateByCategoryAndStatus({ from, to } = {}) {
   return withDbErrors(async () => {
     const q = db('quota_results');
     if (from) q.where('evaluated_at', '>=', from);
-    if (to) q.where('evaluated_at', '<=', to);
+    if (to) q.where('evaluated_at', '<', to);
     const rows = await q
       .groupBy('category', 'status')
       .select('category', 'status')
@@ -136,7 +136,7 @@ export async function countByStatusInWindow({ from, to, status }) {
   return withDbErrors(async () => {
     const q = db('quota_results').where('status', status);
     if (from) q.where('evaluated_at', '>=', from);
-    if (to) q.where('evaluated_at', '<=', to);
+    if (to) q.where('evaluated_at', '<', to);
     const [row] = await q.count({ count: '*' });
     return Number(row.count);
   }, { ...CTX, method: 'countByStatusInWindow' });
