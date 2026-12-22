@@ -13,6 +13,7 @@ import {
   finalizePeriod,
   openNextPeriod,
   releaseClosingLock,
+  reopenStaleClosingLock,
 } from './quotaPeriod.service.js';
 import { audit } from '../utils/audit.js';
 import logger from '../config/logger.js';
@@ -48,6 +49,14 @@ export async function evaluatePeriod(periodKey, {
     return { status: 'ALREADY_CLOSED', evaluated: 0, strikesIssued: 0, recoveriesApplied: 0, skipped: 0 };
   }
 
+  if (!dryRun) {
+    // A hard process crash cannot execute the normal lock release. Reopen
+    // only locks older than six hours; active evaluations retain their lock.
+    await reopenStaleClosingLock(
+      periodKey,
+      new Date(Date.now() - 6 * 60 * 60 * 1000)
+    );
+  }
   const lockedPeriod = dryRun ? period : await acquireClosingLock(periodKey);
   if (!dryRun && !lockedPeriod) {
     logger.info({ periodKey, status: period.status }, 'Period not OPEN — skipping');
