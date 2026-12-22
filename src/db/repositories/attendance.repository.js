@@ -67,7 +67,21 @@ export async function ensurePresentBatch(rows, trx = null) {
           .where({ event_id: data.eventId, user_id: data.userId })
           .first();
         if (existing) {
-          skipped++;
+          if (!existing.active) {
+            await useTrx('attendance')
+              .where({ id: existing.id, active: false })
+              .update({
+                active: true,
+                status: data.status ?? 'PRESENT',
+                removed_by: null,
+                reason: null,
+                discord_id: data.discordId,
+                roblox_id: data.robloxId ?? null,
+              });
+            created++;
+          } else {
+            skipped++;
+          }
           continue;
         }
         await useTrx('attendance').insert({
