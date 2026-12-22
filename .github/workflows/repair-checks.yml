@@ -60,4 +60,4 @@ jobs:
           docker cp "$mysql_container:/var/lib/mysql/ca.pem" "$RUNNER_TEMP/mysql-ca.pem"
           echo "NODE_EXTRA_CA_CERTS=$RUNNER_TEMP/mysql-ca.pem" >> "$GITHUB_ENV"
       - name: Run focused MySQL integration tests
-        run: node --test tests/repair.mysql.test.js
+        run: npm run test:mysql
