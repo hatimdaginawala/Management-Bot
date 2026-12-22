@@ -23,6 +23,7 @@ export async function createFromThreshold(user, { strikeCount, strikeThreshold }
   if (!user?.id) throw new ValidationError('createFromThreshold requires user.');
 
   const result = await db.transaction(async (trx) => {
+    await trx('users').where({ id: user.id }).forUpdate().first();
     const existing = await removalRepo.findPendingForUser(user.id, trx);
     if (existing) return { created: false, request: existing };
 
@@ -72,6 +73,7 @@ export async function createManual(actorId, { targetDiscordId, description } = {
   }
 
   const request = await db.transaction(async (trx) => {
+    await trx('users').where({ id: user.id }).forUpdate().first();
     const existing = await removalRepo.findPendingForUser(user.id, trx);
     if (existing) {
       throw new ConflictError('This user already has a PENDING removal request.');
@@ -115,6 +117,7 @@ export async function createVoluntary(actorId, {
   if (!user) throw new NotFoundError('User', { discordId: actorId });
 
   const request = await db.transaction(async (trx) => {
+    await trx('users').where({ id: user.id }).forUpdate().first();
     const existing = await removalRepo.findPendingForUser(user.id, trx);
     if (existing) {
       throw new ConflictError(
