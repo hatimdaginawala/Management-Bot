@@ -139,7 +139,7 @@ export async function countCreatedInWindow({ from, to }) {
   return withDbErrors(async () => {
     const q = db('removal_requests');
     if (from) q.where('created_at', '>=', from);
-    if (to) q.where('created_at', '<=', to);
+    if (to) q.where('created_at', '<', to);
     const [row] = await q.count({ count: '*' });
     return Number(row.count);
   }, { ...CTX, method: 'countCreatedInWindow' });
