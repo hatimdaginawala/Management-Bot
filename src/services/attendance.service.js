@@ -81,6 +81,8 @@ export async function attendanceStats({
   to,
   limit = 10,
 } = {}) {
+  limit = Math.min(100, Math.max(1, Number(limit) || 10));
+
   if (mode === 'total') {
     const counts = await attendanceRepo.distinctCountsInRange({ from, to });
     return { mode, total: counts.total };
