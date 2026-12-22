@@ -123,7 +123,7 @@ async function handleStats(interaction, ctx, params = {}) {
   const toRaw = params.to ?? interaction.options?.getString?.('to');
 
   const from = fromRaw ? new Date(fromRaw) : undefined;
-  const to = toRaw ? new Date(toRaw + 'T23:59:59.999Z') : undefined;
+  const to = toRaw ? new Date(new Date(toRaw + 'T00:00:00.000Z').getTime() + 86_400_000) : undefined;
 
   const result = await attendanceService.attendanceStats({ mode, from, to, limit: 10 });
 
