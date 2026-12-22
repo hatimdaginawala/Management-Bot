@@ -199,10 +199,11 @@ export async function resetStrikesOnRejoin(actorId, targetDiscordId) {
   const active = await strikeRepo.listActiveForUser(targetDiscordId);
   if (active.length === 0) return { reset: 0 };
 
-  await strikeRepo.cancelAllActiveForUser(user.id, {
+  const reset = await strikeRepo.cancelAllActiveForUser(user.id, {
     resolvedBy: actorId,
     reason: 'rejoin reset (D10)',
   });
+  if (reset === 0) return { reset: 0 };
 
   await audit({
     actorId,
@@ -211,11 +212,11 @@ export async function resetStrikesOnRejoin(actorId, targetDiscordId) {
     targetType: 'User',
     targetId: user.id,
     before: { activeStrikes: active.length },
-    after: { activeStrikes: 0 },
+    after: { activeStrikes: Math.max(0, active.length - reset) },
   });
 
-  logger.info({ discordId: targetDiscordId, reset: active.length }, 'Strikes reset on rejoin');
-  return { reset: active.length };
+  logger.info({ discordId: targetDiscordId, reset }, 'Strikes reset on rejoin');
+  return { reset };
 }
 
 // ============================================================
