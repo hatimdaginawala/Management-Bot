@@ -295,3 +295,24 @@ export async function removeRole(req, res) {
   const result = await roleService.removeRole(req.dashboardAuth.session.discordId, req.body.discordId, req.body.roleKey, { reason: req.body.reason });
   res.json({ success: true, data: result });
 }
+
+
+export async function createRole(req, res) {
+  const result = await roleService.createRole(req.dashboardAuth.session.discordId, {
+    key: req.body.key,
+    name: req.body.name,
+    description: req.body.description,
+    permissions: req.body.permissions,
+    priority: req.body.priority,
+    quotaCategory: req.body.quotaCategory,
+  });
+  res.status(201).json({ success: true, data: result });
+}
+export async function editRole(req, res) {
+  const patch = {};
+  for (const key of ['name', 'description', 'permissions', 'priority', 'quotaCategory', 'active']) {
+    if (req.body[key] !== undefined) patch[key] = req.body[key];
+  }
+  const result = await roleService.editRole(req.dashboardAuth.session.discordId, req.params.key, patch);
+  res.json({ success: true, data: result });
+}
