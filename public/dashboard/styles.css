@@ -60,3 +60,16 @@ tbody tr{transition:background .12s}tbody tr:hover{background:#ffffff06}
 .permission-option[hidden]{display:none}
 .permission-group{background:#12202c;border-color:#2a3f50}.permission-group span{background:#1b2d3c;color:#b8c8d6;border:1px solid #2d4355}
 @media(max-width:760px){.panel{padding:16px}.permission-picker-menu{max-height:300px}}
+
+/* Structured role forms and consistent native controls */
+.role-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+.role-form-grid>*{min-width:0}
+.role-form-grid .permission-picker,.role-form-grid .form-actions,.role-form-grid .inline-check{grid-column:1/-1}
+.role-form-grid input,.role-form-grid select{width:100%;min-width:0}
+.role-assign-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.role-assign-grid button{justify-self:start}
+input[type=checkbox]{width:16px;height:16px;vertical-align:middle;accent-color:#55b58a}
+input[type=search]::-webkit-search-cancel-button{cursor:pointer}
+select{color-scheme:dark}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #75a9d6;outline-offset:2px}
+@media(max-width:760px){.role-form-grid,.role-assign-grid{grid-template-columns:1fr}.role-form-grid>*{grid-column:1/-1}}
