@@ -204,6 +204,10 @@ export async function reopenStaleClosingLock(key, staleBefore) {
   return quotaPeriodRepo.reopenStaleClosingLock(key, staleBefore);
 }
 
+export async function ownsClosingLock(key, closingToken) {
+  return quotaPeriodRepo.ownsClosingLock(key, closingToken);
+}
+
 export async function releaseClosingLock(key, closingToken) {
   if (!closingToken) return false;
   return quotaPeriodRepo.releaseClosingLock(key, closingToken);
