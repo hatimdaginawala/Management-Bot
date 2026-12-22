@@ -8,6 +8,7 @@ import logger from '../../config/logger.js';
 export const name = 'interactionCreate';
 
 let booted = false;
+let bootPromise = null;
 
 export async function execute(interaction) {
   logger.info(
@@ -20,14 +21,20 @@ export async function execute(interaction) {
     'Interaction received'
   );
 
-  // Load commands and component handlers once, lazily.
-  if (!booted) {
-    booted = true;
-    await loadCommands();
-    await loadInteractionHandlers();
-  }
-
   try {
+    // Load once, and allow a failed boot to be retried by the next interaction.
+    if (!booted) {
+      if (!bootPromise) {
+        bootPromise = (async () => {
+          await loadCommands();
+          await loadInteractionHandlers();
+          booted = true;
+        })().finally(() => {
+          bootPromise = null;
+        });
+      }
+      await bootPromise;
+    }
     // Autocomplete FIRST — these are technically chat input but with
     // a different response mechanism, so they must be dispatched
     // before isChatInputCommand().
