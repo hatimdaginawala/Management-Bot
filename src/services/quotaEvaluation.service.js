@@ -11,6 +11,7 @@ import {
   acquireClosingLock,
   finalizePeriod,
   openNextPeriod,
+  releaseClosingLock,
 } from './quotaPeriod.service.js';
 import { audit } from '../utils/audit.js';
 import { db } from '../db/client.js';
@@ -28,7 +29,7 @@ import logger from '../config/logger.js';
  * `onStrikeIssued` is the callback the job passes to fire DMs.
  */
 
-const MAX_PERIOD_RESULTS = 100_000;
+const USER_PAGE_SIZE = 500;
 
 // ============================================================
 //  Public entry point
@@ -46,12 +47,12 @@ export async function evaluatePeriod(periodKey, {
     return { status: 'ALREADY_CLOSED', evaluated: 0, strikesIssued: 0, recoveriesApplied: 0, skipped: 0 };
   }
 
-  const locked = await acquireClosingLock(periodKey);
-  if (!locked) {
+  const lockedPeriod = dryRun ? period : await acquireClosingLock(periodKey);
+  if (!dryRun && !lockedPeriod) {
     logger.info({ periodKey, status: period.status }, 'Period not OPEN — skipping');
     return { status: 'NOT_OPEN', evaluated: 0, strikesIssued: 0, recoveriesApplied: 0, skipped: 0 };
   }
-
+  const locked = lockedPeriod;
   const stats = { evaluated: 0, strikesIssued: 0, recoveriesApplied: 0, skipped: 0 };
 
   try {
@@ -59,17 +60,22 @@ export async function evaluatePeriod(periodKey, {
       (locked.policies ?? []).map((p) => [p.category, p])
     );
 
-    // Eligible users
-    const { items: eligible } = await userRepo.list({
-      status: 'ACTIVE',
-      quotaCategory: undefined,
-      page: 1,
-      pageSize: MAX_PERIOD_RESULTS,
-    });
-
-    const eligibleUsers = eligible.filter((u) =>
-      u.quota_category === 'STAFF' || u.quota_category === 'LOW_RANK'
-    );
+    // Read all eligible users in bounded pages; do not silently cap at 100k.
+    const eligibleUsers = [];
+    let page = 1;
+    while (true) {
+      const batch = await userRepo.list({
+        status: 'ACTIVE',
+        quotaCategory: undefined,
+        page,
+        pageSize: USER_PAGE_SIZE,
+      });
+      eligibleUsers.push(...batch.items.filter((u) =>
+        u.quota_category === 'STAFF' || u.quota_category === 'LOW_RANK'
+      ));
+      if (batch.items.length < USER_PAGE_SIZE || page * USER_PAGE_SIZE >= batch.total) break;
+      page++;
+    }
 
     // Leaves overlapping the period
     const leaveUserIds = await leaveRepo.findOverlappingApprovedInPeriod(locked);
@@ -102,6 +108,15 @@ export async function evaluatePeriod(periodKey, {
       }
     }
 
+    if (dryRun) {
+      return { status: 'DRY_RUN', ...stats };
+    }
+
+    if (stats.skipped > 0) {
+      await releaseClosingLock(periodKey);
+      return { status: 'PARTIAL', ...stats };
+    }
+
     await finalizePeriod(periodKey, {
       evaluatedCount: stats.evaluated,
       strikesIssuedCount: stats.strikesIssued,
@@ -122,6 +137,9 @@ export async function evaluatePeriod(periodKey, {
     logger.info({ periodKey, ...stats }, 'Quota period evaluated');
     return { status: 'EVALUATED', ...stats };
   } catch (err) {
+    if (!dryRun) await releaseClosingLock(periodKey).catch((releaseErr) => {
+      logger.error({ err: releaseErr.message, periodKey }, 'Failed to release quota period lock');
+    });
     logger.error({ err: err.message, periodKey }, 'Quota evaluation failed');
     throw err;
   }
@@ -171,6 +189,10 @@ async function evaluateOneUser({
     status = actual >= policy.amount ? 'MET' : 'MISSED';
   }
 
+  if (dryRun) {
+    return { strikeIssued: status === 'MISSED', recoveriesApplied: 0 };
+  }
+
   // ---------- Idempotency anchor ----------
   const { created, row: result } = await quotaResultRepo.ensureResult({
     periodId: period.id,
@@ -185,11 +207,7 @@ async function evaluateOneUser({
     exemptReason,
   });
 
-  if (!created) {
-    return { strikeIssued: false, recoveriesApplied: 0 };
-  }
-
-  if (status === 'EXEMPT') {
+  if (!created && status === 'EXEMPT') {
     return { strikeIssued: false, recoveriesApplied: 0 };
   }
 
@@ -197,27 +215,22 @@ async function evaluateOneUser({
     const threshold = policy.recoveryMultiplier * policy.amount;
     const recoveries = threshold > 0 ? Math.floor(actual / threshold) : 0;
 
-    if (recoveries > 0 && !dryRun) {
+    if (recoveries > 0) {
       const applied = await applyRecoveries({
         user,
         period,
         count: recoveries,
       });
-      if (applied > 0) {
-        await quotaResultRepo.markRecoveriesApplied(
-          user.id,
-          period.id,
-          category,
-          applied
-        );
-        return { strikeIssued: false, recoveriesApplied: applied };
-      }
+      await quotaResultRepo.markRecoveriesApplied(
+        user.id, period.id, category, applied
+      );
+      return { strikeIssued: false, recoveriesApplied: applied };
     }
+    if (!created) await quotaResultRepo.markRecoveriesApplied(user.id, period.id, category, 0);
     return { strikeIssued: false, recoveriesApplied: 0 };
   }
 
   if (status === 'MISSED') {
-    if (dryRun) return { strikeIssued: false, recoveriesApplied: 0 };
 
     const { created: strikeCreated, row: strike } = await strikeRepo.ensureQuotaStrike({
       userId: user.id,
@@ -228,8 +241,8 @@ async function evaluateOneUser({
         policy.metric + ', achieved ' + actual + '.',
     });
 
+    await quotaResultRepo.markStrikeIssued(user.id, period.id, category);
     if (strikeCreated) {
-      await quotaResultRepo.markStrikeIssued(user.id, period.id, category);
 
       if (typeof onStrikeIssued === 'function') {
         try {
