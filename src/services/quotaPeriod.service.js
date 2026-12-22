@@ -189,6 +189,10 @@ export async function acquireClosingLock(key) {
   return attachPolicies(period);
 }
 
+export async function releaseClosingLock(key) {
+  return quotaPeriodRepo.releaseClosingLock(key);
+}
+
 export async function finalizePeriod(key, {
   evaluatedCount = 0,
   strikesIssuedCount = 0,
