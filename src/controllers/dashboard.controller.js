@@ -344,3 +344,9 @@ export async function dismissRemovalRequest(req, res) {
   );
   res.json({ success: true, data: result });
 }
+
+
+export async function permissionCatalogue(req, res) {
+  const permissions = await permissionRepo.list();
+  res.json({ success: true, data: { permissions } });
+}
