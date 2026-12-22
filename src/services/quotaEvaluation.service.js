@@ -45,7 +45,10 @@ export async function evaluatePeriod(periodKey, {
   const period = await getPeriodByKey(periodKey);
 
   if (period.status === 'CLOSED') {
-    logger.info({ periodKey }, 'Period already CLOSED — skipping');
+    // Closing and opening the successor are separate writes. Repair the
+    // successor on retry so a transient failure cannot strand quota periods.
+    const successor = await openNextPeriod(periodKey, { actorId });
+    logger.info({ periodKey, successorPeriodKey: successor.periodKey }, 'Closed period successor reconciled');
     return { status: 'ALREADY_CLOSED', evaluated: 0, strikesIssued: 0, recoveriesApplied: 0, skipped: 0 };
   }
 
