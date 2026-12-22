@@ -1,0 +1,10 @@
+import { Router } from 'express';
+import { asyncHandler } from '../utils/asyncHandler.js';
+import { requireDashboardAuth, requireDashboardPermission } from '../middleware/dashboardAuth.js';
+import * as ctrl from '../controllers/dashboard.controller.js';
+const router = Router();
+router.use(requireDashboardAuth);
+router.get('/me', asyncHandler(ctrl.me));
+router.get('/overview', requireDashboardPermission('statistics.view'), asyncHandler(ctrl.overview));
+router.get('/reports', requireDashboardPermission('reports.view'), asyncHandler(ctrl.reports));
+export default router;
