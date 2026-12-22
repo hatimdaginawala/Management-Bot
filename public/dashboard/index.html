@@ -76,15 +76,32 @@
         <div class="panel rank-panel"><div class="panel-head"><div><h3>Roblox rank distribution</h3><p>Largest rank groups in the current roster</p></div><span class="panel-tag">TOP RANKS</span></div><div class="rank-bars" id="rankBars"><div class="empty-cell">No data loaded.</div></div></div>
       </section>
       <section class="section-block" id="memberDirectory" style="display:none">
-        <div class="section-heading"><div><div class="eyebrow">PERSONNEL MANAGEMENT</div><h2>Member directory</h2></div><span class="section-note">Read-only member records</span></div>
-        <article class="panel">
-          <div class="directory-toolbar">
-            <input id="memberSearch" type="search" placeholder="Search Discord or Roblox username" aria-label="Search members">
-            <select id="memberStatus" aria-label="Filter member status"><option value="ACTIVE">Active</option><option value="ANY">All statuses</option><option value="INACTIVE">Inactive</option><option value="SUSPENDED">Suspended</option><option value="LEFT_ROBLOX_GROUP">Left Roblox group</option><option value="UNVERIFIED">Unverified</option></select>
-            <button class="btn btn-quiet btn-small" id="memberSearchBtn">Search</button>
+        <div class="section-heading"><div><div class="eyebrow">PERSONNEL MANAGEMENT</div><h2>Member directory</h2><p class="section-intro">Search the personnel register, narrow the roster and inspect an individual service record.</p></div><span class="section-note">READ-ONLY PERSONNEL RECORDS</span></div>
+        <div class="member-directory-summary">
+          <div class="member-summary-card"><span>FILTERED RESULTS</span><strong id="memberResultTotal">—</strong><small>Members matching current filters</small></div>
+          <div class="member-summary-card"><span>PAGE POSITION</span><strong id="memberPagePosition">1 / 1</strong><small>15 records per page</small></div>
+          <div class="member-summary-card"><span>ACTIVE FILTERS</span><strong id="memberActiveFilters">1</strong><small id="memberFilterCaption">Active personnel</small></div>
+        </div>
+        <article class="panel member-directory-panel">
+          <div class="member-directory-tools">
+            <div class="member-search-wrap"><label for="memberSearch">SEARCH PERSONNEL</label><div class="member-search-field"><span aria-hidden="true">⌕</span><input id="memberSearch" type="search" placeholder="Discord username, Roblox username or display name"><button class="btn btn-primary btn-small" id="memberSearchBtn">Search</button></div></div>
+            <button class="btn btn-quiet btn-small" id="memberFiltersToggle" type="button" aria-expanded="true">Hide filters</button>
           </div>
-          <div class="table-wrap"><table><thead><tr><th>ROBLOX MEMBER</th><th>DISCORD</th><th>RANK</th><th>DATABASE ROLES</th><th>STATUS</th></tr></thead><tbody id="memberDirectoryRows"><tr><td colspan="5" class="empty-cell">Load member records to begin.</td></tr></tbody></table></div>
+          <div class="member-filter-grid" id="memberFilterGrid">
+            <label><span>ACCOUNT STATUS</span><select id="memberStatus"><option value="ACTIVE">Active</option><option value="ANY">All statuses</option><option value="INACTIVE">Inactive</option><option value="SUSPENDED">Suspended</option><option value="LEFT_ROBLOX_GROUP">Left Roblox group</option><option value="UNVERIFIED">Unverified</option></select></label>
+            <label><span>QUOTA CATEGORY</span><select id="memberQuota"><option value="">All categories</option><option value="NONE">None</option><option value="LOW_RANK">Low rank</option><option value="STAFF">Staff</option></select></label>
+            <label><span>STRIKE RECORD</span><select id="memberStrikes"><option value="">Any strike status</option><option value="true">Has active strikes</option><option value="false">No active strikes</option></select></label>
+            <label><span>LEAVE STATUS</span><select id="memberLeave"><option value="">Any leave status</option><option value="true">Currently on leave</option><option value="false">Not on leave</option></select></label>
+            <label><span>DATABASE ROLE KEY</span><input id="memberRole" type="text" placeholder="e.g. moderator"></label>
+            <div class="member-filter-actions"><button class="btn btn-primary btn-small" id="memberApplyFilters">Apply filters</button><button class="btn btn-quiet btn-small" id="memberClearFilters">Reset</button></div>
+          </div>
+          <div class="member-register-head"><div><div class="eyebrow">PERSONNEL REGISTER</div><h3>Roster</h3></div><button class="btn btn-quiet btn-small" id="memberReload">↻ Refresh</button></div>
+          <div class="table-wrap member-table-wrap"><table><thead><tr><th>ROBLOX MEMBER</th><th>DISCORD ACCOUNT</th><th>RANK</th><th>DATABASE ROLES</th><th>QUOTA</th><th>STATUS</th><th class="member-action-heading">RECORD</th></tr></thead><tbody id="memberDirectoryRows"><tr><td colspan="7" class="empty-cell">Load member records to begin.</td></tr></tbody></table></div>
           <div class="directory-footer"><span id="memberDirectoryCount">No records loaded</span><div><button class="btn btn-quiet btn-small" id="memberPrev" disabled>Previous</button><button class="btn btn-quiet btn-small" id="memberNext" disabled>Next</button></div></div>
+        </article>
+        <article class="panel member-profile-panel" id="memberProfilePanel" hidden>
+          <div class="member-profile-header"><div><div class="eyebrow">PERSONNEL FILE</div><h3 id="memberProfileTitle">Member record</h3><p id="memberProfileSubtitle">Profile and service history</p></div><button class="btn btn-quiet btn-small" id="memberProfileClose">Close ×</button></div>
+          <div id="memberProfileBody"><div class="empty-cell">Select a member to inspect their record.</div></div>
         </article>
       </section>
       <section class="section-block" id="eventManagement" style="display:none">
