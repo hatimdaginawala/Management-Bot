@@ -59,9 +59,9 @@ export async function approveAtomic(id, {
   reviewedBy,
   reason,
   removalEffectiveAt,
-}) {
+}, trx = db) {
   return withDbErrors(async () => {
-    const affected = await db('removal_requests')
+    const affected = await trx('removal_requests')
       .where({ id, status: 'PENDING' })
       .update({
         status: 'APPROVED',
@@ -71,7 +71,7 @@ export async function approveAtomic(id, {
         removal_effective_at: removalEffectiveAt,
       });
     if (affected === 0) return null;
-    const row = await db('removal_requests').where({ id }).first();
+    const row = await trx('removal_requests').where({ id }).first();
     return convertRow(row);
   }, { ...CTX, method: 'approveAtomic' });
 }
