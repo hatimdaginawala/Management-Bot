@@ -300,3 +300,123 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   html{scroll-behavior:auto}
   *,*:before,*:after{transition:none!important;animation:none!important}
 }
+
+/* Roles & permissions workspace: focused component refinement. */
+#roleManagement{max-width:100%;min-width:0}
+#roleManagement>.section-heading{align-items:flex-end;gap:18px;margin-bottom:18px}
+#roleManagement>.section-heading .module-intro{max-width:620px;margin:9px 0 0;color:#a99d9a;font-size:11px;line-height:1.65}
+#roleManagement>.section-heading .section-note{white-space:nowrap;border:1px solid rgba(165,27,34,.25);background:rgba(121,13,18,.09);padding:7px 10px;border-radius:20px}
+#roleWorkspaceNav{
+  position:relative;display:flex;flex-wrap:wrap;gap:6px;padding:7px;margin:18px 0 15px;
+  border:1px solid #403132;border-radius:11px;background:linear-gradient(135deg,#1c1717,#151313)
+}
+#roleWorkspaceNav .role-tab{
+  min-height:38px;justify-content:center;padding:9px 13px;border:1px solid transparent;
+  border-radius:7px;color:#b8aaa7;font-size:10px;letter-spacing:.1px
+}
+#roleWorkspaceNav .role-tab:hover{background:#302021;color:#fff}
+#roleWorkspaceNav .role-tab.active{
+  background:linear-gradient(135deg,#642027,#3a171a);border-color:#814047;color:#fff;
+  box-shadow:inset 0 1px rgba(255,255,255,.07),0 3px 10px rgba(0,0,0,.15)
+}
+#roleWorkspaceNav .role-tab span{background:#251719;color:#e5b7b8;border:1px solid #553034}
+#roleManagement .role-workspace{min-width:0}
+#roleManagement .role-tab-panel{min-width:0;animation:rolePanelIn .18s ease-out}
+@keyframes rolePanelIn{from{opacity:.65;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+#roleManagement .role-tab-panel>.panel{
+  padding:clamp(16px,2.2vw,24px);border-color:#403334;
+  background:linear-gradient(150deg,#211a19,#191515)
+}
+#roleManagement .role-tab-panel .panel-head{padding-bottom:13px;border-bottom:1px solid #382b2b}
+#roleManagement .role-tab-panel .panel-head h3{font-size:15px;letter-spacing:.1px}
+#roleManagement .role-tab-panel .panel-head p{max-width:650px;line-height:1.6}
+#roleManagement #roleCatalogPanel .table-wrap{margin-top:12px}
+#roleManagement #roleCatalogPanel table{min-width:760px}
+#roleManagement #roleCatalogPanel th{padding:12px 10px;background:#201918;color:#b99b99}
+#roleManagement #roleCatalogPanel td{padding:13px 10px;vertical-align:middle}
+#roleManagement #roleCatalogPanel td code{
+  display:inline-block;padding:4px 7px;border:1px solid #493335;border-radius:5px;
+  background:#211718;color:#e1b7b7;font-size:10px
+}
+#roleManagement #roleCatalogPanel tbody tr:hover{background:rgba(121,13,18,.09)}
+#roleManagement .role-editor-form{gap:13px;margin-top:16px}
+#roleManagement .role-form-section{
+  padding:18px;border:1px solid #403132;border-radius:10px;
+  background:linear-gradient(145deg,#1d1717,#171313)
+}
+#roleManagement .role-form-section-title{
+  padding-bottom:11px;margin-bottom:15px;border-bottom:1px solid #382a2b;
+  color:#f0e6e2;font-size:11px;letter-spacing:.65px;text-transform:uppercase
+}
+#roleManagement .role-form-section-title span{margin-left:auto;text-transform:none;letter-spacing:0}
+#roleManagement .role-form-fields{gap:15px 18px}
+#roleManagement .role-form-fields label{gap:8px;color:#c6b9b5;font-size:10px}
+#roleManagement .role-form-fields input,
+#roleManagement .role-form-fields select{
+  background:#100e0e;border:1px solid #493738;border-radius:7px;color:#f1e8e4;
+  min-height:42px;padding:10px 12px;font-size:11px
+}
+#roleManagement .role-form-fields input::placeholder{color:#807473}
+#roleManagement .role-form-fields input:focus,
+#roleManagement .role-form-fields select:focus{
+  border-color:#a34b52;box-shadow:0 0 0 3px rgba(165,27,34,.16)
+}
+#roleManagement .role-form-fields small{color:#9f8d8a;line-height:1.5}
+#roleManagement .permission-picker{width:100%;min-width:0}
+#roleManagement .permission-picker-trigger{
+  min-height:43px;border:1px solid #50383a;border-radius:7px;background:#120f0f;color:#eee3df
+}
+#roleManagement .permission-picker-trigger:hover{border-color:#a34b52}
+#roleManagement .picker-count{background:#351c1f;color:#e6b7b9;border:1px solid #63383c}
+#roleManagement .permission-picker-menu{
+  background:#1b1515;border:1px solid #704044;border-radius:9px;
+  box-shadow:0 20px 55px rgba(0,0,0,.55)
+}
+#roleManagement .permission-search{background:#100e0e;border-color:#4b3638;color:#f1e8e4}
+#roleManagement .permission-option-group{border-color:#443133}
+#roleManagement .permission-option-group>strong{color:#d38a8e}
+#roleManagement .permission-option{padding:9px;border-radius:6px}
+#roleManagement .permission-option:hover{background:#321d1f}
+#roleManagement .permission-option b{color:#eee4e0;font-size:10px}
+#roleManagement .permission-option code{color:#a99592;font-size:9px}
+#roleManagement .permission-option input:checked{background:#8d2028;border-color:#b14b52}
+#roleManagement .role-form-actions{
+  padding-top:5px;align-items:center
+}
+#roleManagement .role-form-actions .btn-primary{min-width:130px}
+#roleManagement .role-form-actions [role=status]{font-size:10px;line-height:1.5}
+#roleManagement .role-replace-check{
+  display:flex;align-items:center;gap:9px;padding:10px 12px;
+  border:1px solid #493537;border-radius:7px;background:#211718;
+  color:#d7c8c4;font-size:10px
+}
+#roleManagement .role-replace-check input{accent-color:#a51b22}
+#roleManagement #permissionCatalogPanel .permission-groups{grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:11px;margin-top:16px}
+#roleManagement #permissionCatalogPanel .permission-group{
+  padding:15px;border:1px solid #443234;border-radius:9px;
+  background:linear-gradient(145deg,#211919,#191414)
+}
+#roleManagement #permissionCatalogPanel .permission-group strong{
+  margin-bottom:11px;color:#e2b4b5;font-size:10px;letter-spacing:.8px;text-transform:uppercase
+}
+#roleManagement #permissionCatalogPanel .permission-group span{
+  max-width:100%;overflow-wrap:anywhere;padding:5px 7px;
+  border:1px solid #493335;border-radius:5px;background:#241819;color:#d3c2be
+}
+#roleManagement #permissionCatalogPanel .permission-group code{font-size:9px}
+@media(max-width:760px){
+  #roleManagement>.section-heading{align-items:flex-start;flex-direction:column}
+  #roleManagement>.section-heading .section-note{white-space:normal}
+  #roleWorkspaceNav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  #roleWorkspaceNav .role-tab{width:100%;min-width:0;padding:9px 7px;font-size:9px}
+  #roleManagement .role-form-section{padding:14px}
+  #roleManagement .role-form-section-title{align-items:flex-start;flex-direction:column;gap:5px}
+  #roleManagement .role-form-section-title span{margin-left:0}
+  #roleManagement .role-form-fields{grid-template-columns:1fr}
+  #roleManagement .role-form-fields .span-two{grid-column:auto}
+  #roleManagement .role-form-actions{align-items:stretch}
+  #roleManagement .role-form-actions>div{display:flex;flex-wrap:wrap;gap:8px}
+}
+@media(prefers-reduced-motion:reduce){
+  #roleManagement .role-tab-panel{animation:none}
+}
