@@ -560,3 +560,62 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   #eventManagement .directory-footer>div{width:100%}
   #eventManagement .directory-footer button{flex:1}
 }
+
+
+/* Strike management: tabbed disciplinary workspace */
+#strikeManagement{max-width:1480px}
+#strikeManagement>.section-heading{align-items:flex-end;gap:18px;margin-bottom:19px}
+#strikeManagement>.section-heading h2{font-size:clamp(27px,3vw,34px);letter-spacing:.35px}
+#strikeManagement>.section-heading .section-note{white-space:nowrap;border:1px solid rgba(190,83,91,.28);background:rgba(117,20,27,.13);padding:8px 12px;border-radius:999px;color:#c6a5a4}
+#strikeManagement .strike-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 14px}
+#strikeManagement .strike-tab{display:flex;align-items:center;gap:14px;min-height:76px;padding:14px 17px;text-align:left;border:1px solid #3e3035;border-radius:12px;background:linear-gradient(130deg,#21191d,#171619);color:#e8dddd;cursor:pointer;transition:border-color .16s,background .16s,transform .16s}
+#strikeManagement .strike-tab:hover{border-color:#805057;transform:translateY(-1px)}
+#strikeManagement .strike-tab.active{border-color:#a94a53;background:linear-gradient(115deg,rgba(132,27,36,.34),rgba(40,25,30,.94));box-shadow:inset 3px 0 #c6535c,0 8px 25px rgba(0,0,0,.12)}
+#strikeManagement .strike-tab-index{display:grid;place-items:center;width:36px;height:36px;flex:0 0 36px;border:1px solid #634047;border-radius:10px;color:#d68a8e;font:700 11px "Space Grotesk",sans-serif}
+#strikeManagement .strike-tab strong,#strikeManagement .strike-tab small{display:block}
+#strikeManagement .strike-tab strong{font:600 13px "Space Grotesk",sans-serif}
+#strikeManagement .strike-tab small{margin-top:5px;color:#9d8c90;font-size:10px}
+#strikeManagement .strike-workspace-panel{padding:23px;background:linear-gradient(145deg,rgba(94,24,30,.12),transparent 35%),#171619;border-color:#443035;box-shadow:0 18px 48px rgba(0,0,0,.16)}
+#strikeManagement .strike-panel-intro{display:flex;justify-content:space-between;align-items:flex-start;gap:15px;padding-bottom:19px;border-bottom:1px solid #382a2e}
+#strikeManagement .strike-panel-intro .eyebrow{color:#d0787d}
+#strikeManagement .strike-panel-intro h3{margin:7px 0 5px;font:600 19px "Space Grotesk",sans-serif;color:#f3e9e8}
+#strikeManagement .strike-panel-intro p{margin:0;color:#a89598;font-size:11px;line-height:1.6}
+#strikeManagement .strike-panel-mark{flex:0 0 auto;padding:7px 10px;border:1px solid #56363b;border-radius:7px;color:#c58d91;font:700 9px "Space Grotesk",sans-serif;letter-spacing:1px}
+#strikeManagement .strike-searchbar{padding:18px 0 17px}
+#strikeManagement .strike-searchbar>label,#strikeManagement .strike-form-field>span{display:block;margin-bottom:8px;color:#b79fa2;font-size:9px;font-weight:700;letter-spacing:1.3px}
+#strikeManagement .strike-search-controls{display:flex;gap:9px;max-width:650px}
+#strikeManagement .strike-search-controls input,#strikeManagement .strike-form-field input{width:100%;min-width:0;min-height:43px;padding:11px 13px;border:1px solid #50383d;border-radius:9px;background:#100e11;color:#f1e8e8;font:500 12px "DM Sans",sans-serif;outline:none}
+#strikeManagement .strike-search-controls input:focus,#strikeManagement .strike-form-field input:focus{border-color:#bd666d;box-shadow:0 0 0 3px rgba(165,27,34,.17)}
+#strikeManagement .strike-search-controls button{min-width:135px;white-space:nowrap;border-radius:9px}
+#strikeManagement .strike-record-tabs{display:flex;gap:5px;padding:5px;border:1px solid #3b2b30;border-radius:10px;background:#100e11;width:max-content;max-width:100%;margin:0 0 17px}
+#strikeManagement .strike-record-tab{padding:9px 15px;border:0;border-radius:7px;background:transparent;color:#a9979a;font-size:10px;font-weight:700;cursor:pointer}
+#strikeManagement .strike-record-tab.active{background:#54242b;color:#fff0f0;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+#strikeManagement .strike-record-panel[hidden]{display:none!important}
+#strikeManagement .strike-record-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 7px}
+#strikeManagement .strike-record-heading h4{margin:0;color:#eee2e2;font:600 13px "Space Grotesk",sans-serif}
+#strikeManagement .strike-record-heading p{margin:5px 0 0;color:#96878b;font-size:10px}
+#strikeManagement .strike-record-code{color:#bd8589;font:700 9px "Space Grotesk",sans-serif;letter-spacing:1.2px}
+#strikeManagement .strike-record-panel .table-wrap{margin-top:12px;overflow-x:auto}
+#strikeManagement .strike-record-panel table{min-width:690px}
+#strikeManagement .strike-record-panel th{padding:13px 11px;color:#a98d90;background:#21191d;border-bottom-color:#50343a}
+#strikeManagement .strike-record-panel td{padding:14px 11px;font-size:11px;border-bottom-color:rgba(92,65,69,.38)}
+#strikeManagement .strike-record-panel tbody tr:hover td{background:rgba(151,43,52,.08)}
+#strikeManagement .strike-issue-form{padding-top:20px;max-width:760px}
+#strikeManagement .strike-form-field{display:block;margin:0 0 18px}
+#strikeManagement .strike-form-field small{display:block;margin-top:7px;color:#887a7e;font-size:10px}
+#strikeManagement .strike-form-actions{display:flex;align-items:center;justify-content:space-between;gap:15px;padding-top:5px}
+#strikeManagement .strike-form-actions .section-note{min-height:16px}
+#strikeManagement .strike-form-actions button{min-height:41px;padding:0 17px;border-radius:9px}
+@media(max-width:700px){
+ #strikeManagement>.section-heading{align-items:flex-start;flex-direction:column}
+ #strikeManagement>.section-heading .section-note{white-space:normal}
+ #strikeManagement .strike-tabs{grid-template-columns:1fr}
+ #strikeManagement .strike-workspace-panel{padding:17px}
+ #strikeManagement .strike-panel-intro{flex-direction:column}
+ #strikeManagement .strike-search-controls{flex-direction:column}
+ #strikeManagement .strike-search-controls button{width:100%;min-height:41px}
+ #strikeManagement .strike-record-tabs{width:100%}
+ #strikeManagement .strike-record-tab{flex:1;padding:10px 7px}
+ #strikeManagement .strike-form-actions{align-items:stretch;flex-direction:column}
+ #strikeManagement .strike-form-actions button{width:100%}
+}
