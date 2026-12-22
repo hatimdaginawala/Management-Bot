@@ -552,3 +552,36 @@ test('notification outbox retries failed Discord delivery and marks successful d
   assert.equal(row.status, 'SENT');
   assert.ok(row.sent_at);
 });
+
+
+test('voluntary departure preserves a validated requested effective date', async () => {
+  const user = await makeUser('voluntary-date');
+  const effectiveAt = new Date(Date.now() + 5 * 86_400_000);
+  const request = await removalRequestService.createVoluntary(user.discord_id, {
+    reason: 'Planned voluntary departure',
+    effectiveAt,
+  });
+  assert.ok(request.removal_effective_at);
+  assert.equal(new Date(request.removal_effective_at).getTime(), effectiveAt.getTime());
+
+  await assert.rejects(
+    removalRequestService.createVoluntary(user.discord_id + '-missing', {
+      reason: 'Past date should fail',
+      effectiveAt: new Date(Date.now() - 60_000),
+    }),
+    /User/
+  );
+});
+
+test('event proof URL validation rejects malformed, unsupported and credential URLs', async () => {
+  for (const proofUrl of ['https://', 'https://not a host', 'ftp://example.com/proof', 'https://user:pass@example.com/proof']) {
+    await assert.rejects(
+      eventService.createEvent('unregistered-test-user', {
+        eventTypeKey: 'repair-test',
+        proofUrl,
+        attendees: [{ discordId: 'another-test-user' }],
+      }),
+      /Proof URL/
+    );
+  }
+});
