@@ -194,14 +194,13 @@ export async function approveRemoval(actorId, requestId, {
     }
 
     const user = await userRepo.findById(request.user_id);
-    if (user) {
-      await userRepo.updateById(user.id, {
-        status: 'SUSPENDED',
-        suspendedAt: new Date(),
-        suspensionReason:
-          'Removal approved by ' + actorId + '. Effective ' + targetDate.toISOString() + '.',
-      }, trx);
-    }
+    if (!user) throw new NotFoundError('User', { id: String(request.user_id) });
+    await userRepo.updateById(user.id, {
+      status: 'SUSPENDED',
+      suspendedAt: new Date(),
+      suspensionReason:
+        'Removal approved by ' + actorId + '. Effective ' + targetDate.toISOString() + '.',
+    }, trx);
 
     return request;
   });
