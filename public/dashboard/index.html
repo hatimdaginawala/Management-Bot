@@ -152,19 +152,25 @@
         </article>
       </section>
       <section class="section-block" id="strikeManagement" style="display:none">
-        <div class="section-heading"><div><div class="eyebrow">DISCIPLINARY RECORDS</div><h2>Strike management</h2></div><span class="section-note">Active strikes and resolution history</span></div>
-        <article class="panel" id="strikeIssuePanel" style="display:none">
-          <div class="panel-head"><div><h3>Issue a manual strike</h3><p>Requires an existing member Discord ID and a reason.</p></div></div>
-          <form id="strikeIssueForm" class="directory-toolbar"><input id="strikeTarget" type="text" placeholder="Target Discord ID" required><input id="strikeReason" type="text" minlength="3" maxlength="500" placeholder="Reason for strike" required><button class="btn btn-primary btn-small" type="submit">Issue strike</button></form>
-          <p class="section-note" id="strikeIssueStatus" role="status"></p>
+        <div class="section-heading"><div><div class="eyebrow">DISCIPLINARY RECORDS</div><h2>Strike management</h2></div><span class="section-note">Issue, review and resolve member strikes</span></div>
+        <nav class="strike-tabs" id="strikeWorkspaceTabs" aria-label="Strike management sections">
+          <button type="button" class="strike-tab active" data-strike-tab="lookup"><span class="strike-tab-index">01</span><span><strong>Member lookup</strong><small>Review active strikes and history</small></span></button>
+          <button type="button" class="strike-tab" data-strike-tab="issue" id="strikeIssueTab"><span class="strike-tab-index">02</span><span><strong>Issue a strike</strong><small>Create a disciplinary record</small></span></button>
+        </nav>
+        <article class="panel strike-workspace-panel" id="strikeLookupPanel">
+          <div class="strike-panel-intro"><div><div class="eyebrow">MEMBER RECORD</div><h3>Find a member</h3><p>Enter a Discord ID to inspect current strikes and previous decisions.</p></div><span class="strike-panel-mark">01 / LOOKUP</span></div>
+          <div class="strike-searchbar"><label for="strikeDiscordFilter">DISCORD MEMBER ID</label><div class="strike-search-controls"><input id="strikeDiscordFilter" type="search" placeholder="Enter member Discord ID"><button class="btn btn-primary btn-small" id="strikeLookupBtn">Look up member</button></div></div>
+          <div class="strike-record-tabs" role="tablist" aria-label="Strike records"><button type="button" class="strike-record-tab active" data-strike-record-tab="active">Active strikes</button><button type="button" class="strike-record-tab" data-strike-record-tab="history">Strike history</button></div>
+          <div class="strike-record-panel active" data-strike-record-panel="active"><div class="strike-record-heading"><div><h4>Current active strikes</h4><p>Records that are currently in effect for this member.</p></div><span class="strike-record-code">ACTIVE</span></div><div class="table-wrap"><table><thead><tr><th>ISSUED</th><th>TYPE</th><th>REASON</th><th>STATUS</th><th>ACTION</th></tr></thead><tbody id="activeStrikeRows"><tr><td colspan="5" class="empty-cell">Enter a Discord ID to load records.</td></tr></tbody></table></div></div>
+          <div class="strike-record-panel" data-strike-record-panel="history" hidden><div class="strike-record-heading"><div><h4>Strike history</h4><p>Previous strikes and their recorded resolutions.</p></div><span class="strike-record-code">HISTORY</span></div><div class="table-wrap"><table><thead><tr><th>ISSUED</th><th>TYPE</th><th>REASON</th><th>STATUS</th><th>RESOLUTION</th></tr></thead><tbody id="strikeHistoryRows"><tr><td colspan="5" class="empty-cell">No history loaded.</td></tr></tbody></table></div></div>
         </article>
-        <article class="panel" id="strikeLookupPanel" style="margin-top:13px">
-          <div class="panel-head"><div><h3>Member strike lookup</h3><p>Enter a Discord ID to inspect active strikes and history.</p></div></div>
-          <div class="directory-toolbar"><input id="strikeDiscordFilter" type="search" placeholder="Member Discord ID"><button class="btn btn-quiet btn-small" id="strikeLookupBtn">Look up</button></div>
-          <div class="section-heading"><h3>Active strikes</h3></div>
-          <div class="table-wrap"><table><thead><tr><th>ISSUED</th><th>TYPE</th><th>REASON</th><th>STATUS</th><th>ACTION</th></tr></thead><tbody id="activeStrikeRows"><tr><td colspan="5" class="empty-cell">Enter a Discord ID to load records.</td></tr></tbody></table></div>
-          <div class="section-heading" style="margin-top:22px"><h3>Strike history</h3></div>
-          <div class="table-wrap"><table><thead><tr><th>ISSUED</th><th>TYPE</th><th>REASON</th><th>STATUS</th><th>RESOLUTION</th></tr></thead><tbody id="strikeHistoryRows"><tr><td colspan="5" class="empty-cell">No history loaded.</td></tr></tbody></table></div>
+        <article class="panel strike-workspace-panel" id="strikeIssuePanel" style="display:none">
+          <div class="strike-panel-intro"><div><div class="eyebrow">DISCIPLINARY ACTION</div><h3>Issue a manual strike</h3><p>Create a strike against an existing member. Provide a clear, factual reason.</p></div><span class="strike-panel-mark">02 / ISSUE</span></div>
+          <form id="strikeIssueForm" class="strike-issue-form">
+            <label class="strike-form-field"><span>TARGET DISCORD ID</span><input id="strikeTarget" type="text" placeholder="Enter the member's Discord ID" required></label>
+            <label class="strike-form-field"><span>REASON FOR STRIKE</span><input id="strikeReason" type="text" minlength="3" maxlength="500" placeholder="Describe the reason for this disciplinary action" required><small>Keep the reason specific and factual. Maximum 500 characters.</small></label>
+            <div class="strike-form-actions"><p class="section-note" id="strikeIssueStatus" role="status"></p><button class="btn btn-primary" type="submit">Issue strike <span aria-hidden="true">↗</span></button></div>
+          </form>
         </article>
       </section>
 
