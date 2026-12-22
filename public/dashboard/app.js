@@ -30,12 +30,41 @@ async function submitLeave(event){
     $('leaveRequestForm').reset();
   }catch(error){$('leaveRequestStatus').textContent=error.message}
 }
+async function loadEventOptions(search=''){
+  const query=new URLSearchParams();if(search.trim())query.set('search',search.trim());
+  const data=await api('/events/options'+(query.size?'?'+query.toString():''));
+  const types=data.eventTypes||[],cohosts=data.cohosts||[];
+  $('eventCreateType').innerHTML='<option value="">Select an event type</option>'+types.map(t=>'<option value="'+esc(t.key)+'">'+esc(t.name)+'</option>').join('');
+  const selected=$('eventCreateCohost').value;
+  $('eventCreateCohost').innerHTML='<option value="">No co-host</option>'+cohosts.map(u=>'<option value="'+esc(u.discord_id)+'">'+esc(u.roblox_display_name||u.roblox_username||u.discord_username||u.discord_id)+' · '+esc(u.discord_id)+'</option>').join('');
+  if(selected&&cohosts.some(u=>u.discord_id===selected))$('eventCreateCohost').value=selected;
+}
+async function submitEventCreation(e){
+  e.preventDefault();
+  const raw=$('eventCreateAttendees').value.split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);
+  const attendees=raw.map(value=>value.startsWith('@')?{robloxUsername:value.slice(1).trim()}:{discordId:value});
+  if(!attendees.length){$('eventCreateStatus').textContent='Add at least one attendee.';return}
+  const eventTypeKey=$('eventCreateType').value,proofUrl=$('eventCreateProof').value.trim();
+  if(!eventTypeKey||!proofUrl){$('eventCreateStatus').textContent='Select an event type and provide a proof URL.';return}
+  const cohostId=$('eventCreateCohost').value;
+  const payload={eventTypeKey,attendees,cohost:cohostId?{discordId:cohostId}:null,proofUrl,notes:$('eventCreateNotes').value.trim()};
+  const submit=$('eventCreateSubmit');submit.disabled=true;submit.textContent='Submitting…';$('eventCreateStatus').textContent='Validating and submitting event…';
+  try{
+    const created=await api('/events',{method:'POST',body:JSON.stringify(payload)});
+    $('eventCreateForm').reset();$('eventCreatePanel').hidden=true;
+    $('eventStatusFilter').value='ANY';document.querySelectorAll('[data-event-status]').forEach(x=>x.classList.toggle('active',x.dataset.eventStatus==='ANY'));
+    await loadEvents(1);toast('Event submitted successfully. Status: '+(created.status||created.event?.status||'submitted')+'.');
+    if(created.id)await openEventDetail(created.id);else if(created.event?.id)await openEventDetail(created.event.id);
+  }catch(err){$('eventCreateStatus').textContent=err.message;toast(err.message)}
+  finally{submit.disabled=false;submit.textContent='Submit event'}
+}
 function eventCan(action){return state.permissions.has('events.'+action)}
 function renderEventRows(rows){
   $('eventsRows').innerHTML=rows.length?rows.map(e=>{
     const host=e.host_roblox_username||e.host_discord_username||e.host_discord_id||'Unknown host';
     const actions=['<button type="button" class="btn btn-quiet btn-small" data-event-view="'+esc(e.id)+'">View record</button>'];
     if(e.status==='PENDING'&&eventCan('approve'))actions.push('<button type="button" class="btn btn-primary btn-small" data-event-approve="'+esc(e.id)+'">Approve</button>');
+    if(e.status==='PENDING'&&eventCan('reject'))actions.push('<button type="button" class="btn btn-danger btn-small" data-event-reject="'+esc(e.id)+'">Reject</button>');
     return '<tr><td>'+dateFmt(e.created_at)+'</td><td><strong>'+esc(e.event_type_key||'—')+'</strong></td><td>'+esc(host)+'</td><td>'+num(e.attendeeEntries?.length||0)+'</td><td>'+statusBadge(e.status)+'</td><td class="event-row-actions">'+actions.join('')+'</td></tr>';
   }).join(''):'<tr><td colspan="6" class="empty-cell">No events match the selected view and filters.</td></tr>';
 }
@@ -261,12 +290,18 @@ document.addEventListener('DOMContentLoaded',()=>{
   document.addEventListener('input',e=>{if(e.target.matches('.permission-search')){const q=e.target.value.toLowerCase();e.target.closest('.permission-picker').querySelectorAll('.permission-option').forEach(row=>row.hidden=!row.textContent.toLowerCase().includes(q))}});document.addEventListener('change',e=>{const p=e.target.closest('.permission-picker');if(p&&e.target.matches('input[data-permission]'))updatePermissionPicker(p.id)});document.addEventListener('click',async e=>{const trigger=e.target.closest('.permission-picker-trigger');if(trigger){const root=trigger.closest('.permission-picker');document.querySelectorAll('.permission-picker.open').forEach(x=>{if(x!==root)x.classList.remove('open')});root.classList.toggle('open');trigger.setAttribute('aria-expanded',root.classList.contains('open')?'true':'false');return}const approveRemoval=e.target.closest('[data-approve-removal]');const dismissRemoval=e.target.closest('[data-dismiss-removal]');const cancel=e.target.closest('[data-cancel-notice]');const remove=e.target.closest('[data-remove-strike]');const recover=e.target.closest('[data-recover-strike]');try{if(approveRemoval){const reason=window.prompt('Approval note (optional):')??null;if(reason===null)return;await api('/removals/'+encodeURIComponent(approveRemoval.dataset.approveRemoval)+'/approve',{method:'POST',body:JSON.stringify({reason})});await loadRemovals(state.removalPage)}else if(dismissRemoval){const reason=window.prompt('Reason for dismissal (optional):')??null;if(reason===null)return;await api('/removals/'+encodeURIComponent(dismissRemoval.dataset.dismissRemoval)+'/dismiss',{method:'POST',body:JSON.stringify({reason})});await loadRemovals(state.removalPage)}else if(cancel){const reason=window.prompt('Reason for cancelling this notice (optional):')??null;if(reason===null)return;await api('/notices/'+encodeURIComponent(cancel.dataset.cancelNotice)+'/cancel',{method:'POST',body:JSON.stringify({reason})});await loadNotices(state.noticePage||1)}else if(remove){const reason=window.prompt('Reason for removing this strike (optional):')??null;if(reason===null)return;await api('/strikes/'+encodeURIComponent(remove.dataset.removeStrike)+'/remove',{method:'POST',body:JSON.stringify({reason})});await loadStrikes()}else if(recover){const reason=window.prompt('Reason for recovering this strike (optional):')??null;if(reason===null)return;await api('/strikes/'+encodeURIComponent(recover.dataset.recoverStrike)+'/recover',{method:'POST',body:JSON.stringify({reason})});await loadStrikes()}}catch(err){toast(err.message)}});
   bind('memberSearchBtn','click',()=>loadMembers(1));
   bind('eventsReload','click',()=>loadEvents(1));
+  bind('eventCreateToggle','click',async()=>{ $('eventCreatePanel').hidden=!$('eventCreatePanel').hidden;if(!$('eventCreatePanel').hidden){try{await loadEventOptions('')}catch(err){$('eventCreateStatus').textContent=err.message}} });
+  bind('eventCreateClose','click',()=>{$('eventCreatePanel').hidden=true});
+  bind('eventCreateForm','submit',submitEventCreation);
+  bind('eventCohostSearchBtn','click',async()=>{try{await loadEventOptions($('eventCohostSearch').value)}catch(err){$('eventCreateStatus').textContent=err.message}});
+  bind('eventCohostSearch','keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('eventCohostSearchBtn').click()}});
+
   bind('eventApplyFilters','click',()=>loadEvents(1));
   bind('eventClearFilters','click',()=>{$('eventHostFilter').value='';$('eventFromFilter').value='';$('eventToFilter').value='';loadEvents(1)});
   bind('eventStatusFilter','change',()=>loadEvents(1));
   bind('eventDetailClose','click',()=>{$('eventDetailPanel').hidden=true});
   document.querySelectorAll('[data-event-status]').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('[data-event-status]').forEach(x=>x.classList.toggle('active',x===button));$('eventStatusFilter').value=button.dataset.eventStatus;loadEvents(1)}));
-  $('eventsRows').addEventListener('click',async e=>{const view=e.target.closest('[data-event-view]'),approve=e.target.closest('[data-event-approve]');if(view)await openEventDetail(view.dataset.eventView);else if(approve)await performEventAction('approve',approve.dataset.eventApprove)});
+  $('eventsRows').addEventListener('click',async e=>{const view=e.target.closest('[data-event-view]'),approve=e.target.closest('[data-event-approve]'),reject=e.target.closest('[data-event-reject]');if(view)await openEventDetail(view.dataset.eventView);else if(approve)await performEventAction('approve',approve.dataset.eventApprove);else if(reject)await performEventAction('reject',reject.dataset.eventReject)});
   $('eventDecisionArea').addEventListener('click',async e=>{const button=e.target.closest('[data-event-approve],[data-event-reject],[data-event-cancel]');if(!button)return;const action=button.hasAttribute('data-event-approve')?'approve':button.hasAttribute('data-event-reject')?'reject':'cancel';const id=button.dataset.eventApprove||button.dataset.eventReject||button.dataset.eventCancel;await performEventAction(action,id)});
   bind('eventsPrev','click',()=>loadEvents(Math.max(1,state.eventPage-1)));
   bind('eventsNext','click',()=>loadEvents(state.eventPage+1));
