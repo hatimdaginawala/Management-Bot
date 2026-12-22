@@ -7,4 +7,5 @@ router.use(requireDashboardAuth);
 router.get('/me', asyncHandler(ctrl.me));
 router.get('/overview', requireDashboardPermission('statistics.view'), asyncHandler(ctrl.overview));
 router.get('/reports', requireDashboardPermission('reports.view'), asyncHandler(ctrl.reports));
+router.get('/audit', requireDashboardPermission('audit.view'), asyncHandler(ctrl.audit));
 export default router;
