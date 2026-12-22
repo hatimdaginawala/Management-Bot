@@ -73,3 +73,27 @@ input[type=search]::-webkit-search-cancel-button{cursor:pointer}
 select{color-scheme:dark}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #75a9d6;outline-offset:2px}
 @media(max-width:760px){.role-form-grid,.role-assign-grid{grid-template-columns:1fr}.role-form-grid>*{grid-column:1/-1}}
+
+/* Roles & permissions: focused workspaces */
+.module-intro{max-width:680px;margin:9px 0 0;color:var(--muted);font-size:12px;line-height:1.6}
+.role-workspace-nav{display:flex;gap:7px;flex-wrap:wrap;padding:7px;margin:18px 0 14px;border:1px solid #293d4e;border-radius:12px;background:#101b26}
+.role-tab{display:flex;align-items:center;gap:8px;padding:10px 13px;border:1px solid transparent;border-radius:8px;background:transparent;color:#9fb0bf;font:600 11px "DM Sans",sans-serif;cursor:pointer}
+.role-tab:hover{background:#1b2b39;color:#e9f0f6}
+.role-tab.active{background:#263b4d;border-color:#3b566c;color:#fff;box-shadow:inset 0 0 0 1px #ffffff08}
+.role-tab span{font-size:9px;color:#a9c5d9;background:#172b3a;padding:3px 6px;border-radius:20px}
+.role-workspace{min-width:0}.role-tab-panel[hidden]{display:none!important}
+.role-editor-form{display:grid;gap:18px;margin-top:18px}
+.role-form-section{padding:16px;border:1px solid #2a3e4f;border-radius:11px;background:#101b26}
+.role-form-section-title{display:flex;align-items:center;gap:10px;margin-bottom:14px;color:#e4ebf1;font:600 12px "Space Grotesk",sans-serif}
+.role-form-section-title span,.field-optional{font:400 10px "DM Sans",sans-serif;color:#8195a6}
+.role-form-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.role-form-fields label{display:flex;flex-direction:column;gap:7px;color:#b9c8d5;font-size:11px;font-weight:600;min-width:0}
+.role-form-fields input,.role-form-fields select{width:100%;min-width:0;min-height:42px;padding:10px 12px;background:#0b151f;border:1px solid #34495b;border-radius:8px;color:#e9f0f6;font:500 12px "DM Sans",sans-serif}
+.role-form-fields input:focus,.role-form-fields select:focus{outline:none;border-color:#75a9d6;box-shadow:0 0 0 3px #75a9d622}
+.role-form-fields small{font-size:9px;color:#8195a6;font-weight:400}
+.role-form-fields .span-two{grid-column:1/-1}
+.role-form-actions{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.role-form-actions p{margin:0}.role-replace-check{margin-bottom:12px}
+.role-form-section .permission-picker{width:100%}
+#permissionGroups{margin-top:16px}
+@media(max-width:650px){.role-form-fields{grid-template-columns:1fr}.role-form-fields .span-two{grid-column:auto}.role-tab{flex:1 1 calc(50% - 7px);justify-content:center}.role-form-actions{align-items:flex-start;flex-direction:column}}
