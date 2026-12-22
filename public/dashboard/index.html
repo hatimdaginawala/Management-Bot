@@ -21,6 +21,7 @@
       <a class="nav" href="#activity"><span class="nav-icon">⌁</span> Activity overview</a>
       <a class="nav" href="#eventManagement" id="eventsNav"><span class="nav-icon">◈</span> Events</a>
       <a class="nav" href="#attendanceManagement" id="attendanceNav"><span class="nav-icon">✓</span> Attendance records</a>
+      <a class="nav" href="#leaveManagement" id="leaveNav"><span class="nav-icon">◷</span> Leave management</a>
       <a class="nav" href="#members"><span class="nav-icon">♙</span> Member intelligence</a>
       <a class="nav" href="#memberDirectory" id="memberDirectoryNav"><span class="nav-icon">♟</span> Member directory</a>
       <a class="nav" href="#reports"><span class="nav-icon">▤</span> Reports archive</a>
@@ -103,6 +104,25 @@
           </div>
           <div class="table-wrap"><table><thead><tr><th>DATE</th><th>MEMBER DISCORD ID</th><th>EVENT</th><th>STATUS</th><th>RECORD</th></tr></thead><tbody id="attendanceRows"><tr><td colspan="5" class="empty-cell">No attendance loaded.</td></tr></tbody></table></div>
           <div class="directory-footer"><span id="attendanceCount">No records loaded</span><div><button class="btn btn-quiet btn-small" id="attendancePrev" disabled>Previous</button><button class="btn btn-quiet btn-small" id="attendanceNext" disabled>Next</button></div></div>
+        </article>
+      </section>
+      <section class="section-block" id="leaveManagement" style="display:none">
+        <div class="section-heading"><div><div class="eyebrow">PERSONNEL AVAILABILITY</div><h2>Leave management</h2></div><span class="section-note">Self-service and authorised review</span></div>
+        <article class="panel" id="leaveRequestPanel" style="display:none">
+          <div class="panel-head"><div><h3>Submit a leave request</h3><p>Requests are submitted under your Discord account.</p></div></div>
+          <form id="leaveRequestForm" class="directory-toolbar">
+            <label class="date-field">START <input type="datetime-local" id="leaveStart" required></label>
+            <label class="date-field">END <input type="datetime-local" id="leaveEnd" required></label>
+            <input id="leaveReason" type="text" minlength="3" maxlength="500" placeholder="Reason for leave" required>
+            <button class="btn btn-primary btn-small" type="submit">Submit request</button>
+          </form>
+          <p class="section-note" id="leaveRequestStatus" role="status"></p>
+        </article>
+        <article class="panel" id="leaveQueuePanel" style="display:none;margin-top:13px">
+          <div class="panel-head"><div><h3>Leave requests</h3><p>Review queue and recent decisions</p></div><button class="btn btn-quiet btn-small" id="leaveReload">↻ Reload</button></div>
+          <div class="directory-toolbar"><select id="leaveStatusFilter" aria-label="Filter leave requests"><option value="PENDING">Pending</option><option value="ANY">All statuses</option><option value="APPROVED">Approved</option><option value="REJECTED">Rejected</option><option value="EXPIRED">Expired</option></select></div>
+          <div class="table-wrap"><table><thead><tr><th>MEMBER</th><th>START</th><th>END</th><th>REASON</th><th>STATUS</th></tr></thead><tbody id="leaveRows"><tr><td colspan="5" class="empty-cell">No leave requests loaded.</td></tr></tbody></table></div>
+          <div class="directory-footer"><span id="leaveCount">No records loaded</span><div><button class="btn btn-quiet btn-small" id="leavePrev" disabled>Previous</button><button class="btn btn-quiet btn-small" id="leaveNext" disabled>Next</button></div></div>
         </article>
       </section>
       <section class="section-block" id="reports">
