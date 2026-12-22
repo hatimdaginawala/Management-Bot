@@ -51,7 +51,7 @@ export async function create(data, trx = db) {
   }, { ...CTX, method: 'create' });
 }
 
-export async function updateById(id, data) {
+export async function updateById(id, data, trx = db) {
   return withDbErrors(async () => {
     const patch = {};
     if (data.proofUrl !== undefined) patch.proof_url = data.proofUrl;
@@ -70,9 +70,9 @@ export async function updateById(id, data) {
     if (data.cohostDiscordUsername !== undefined) patch.cohost_discord_username = data.cohostDiscordUsername;
 
     if (Object.keys(patch).length > 0) {
-      await db('events').where({ id }).update(patch);
+      await trx('events').where({ id }).update(patch);
     }
-    const row = await db('events').where({ id }).first();
+    const row = await trx('events').where({ id }).first();
     return convertRow(row);
   }, { ...CTX, method: 'updateById' });
 }
