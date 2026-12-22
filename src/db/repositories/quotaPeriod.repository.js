@@ -81,6 +81,18 @@ export async function finalizePeriod(periodKey, {
 }
 
 /**
+ * Release an incomplete evaluation so a later run can resume it.
+ */
+export async function releaseClosingLock(periodKey) {
+  return withDbErrors(async () => {
+    const affected = await db('quota_periods')
+      .where({ period_key: periodKey, status: 'CLOSING' })
+      .update({ status: 'OPEN' });
+    return affected > 0;
+  }, { ...CTX, method: 'releaseClosingLock' });
+}
+
+/**
  * List recent periods.
  */
 export async function list({ limit = 50 } = {}) {
