@@ -234,7 +234,7 @@ export async function countRecoveredInWindow({ from, to }) {
   return withDbErrors(async () => {
     const q = db('strikes').where('status', 'RECOVERED');
     if (from) q.where('resolved_at', '>=', from);
-    if (to) q.where('resolved_at', '<=', to);
+    if (to) q.where('resolved_at', '<', to);
     const [row] = await q.count({ count: '*' });
     return Number(row.count);
   }, { ...CTX, method: 'countRecoveredInWindow' });
