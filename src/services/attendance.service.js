@@ -25,6 +25,7 @@ export async function listAttendance({
   from,
   to,
   includeInactive = false,
+  active,
   page = 1,
   pageSize = 50,
 } = {}) {
@@ -38,6 +39,7 @@ export async function listAttendance({
     from,
     to,
     includeInactive,
+    active,
     page,
     pageSize,
   });
