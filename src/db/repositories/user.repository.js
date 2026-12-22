@@ -117,6 +117,24 @@ export async function updateByDiscordId(discordId, data) {
 }
 
 /**
+ * Clear expired temporary quota exemptions.
+ * Permanent exemptions (quota_exempt_until IS NULL) are preserved.
+ */
+export async function expireQuotaExemptions(asOf = new Date()) {
+  return withDbErrors(async () => {
+    return db('users')
+      .where({ quota_exempt: true })
+      .whereNotNull('quota_exempt_until')
+      .where('quota_exempt_until', '<=', asOf)
+      .update({
+        quota_exempt: false,
+        quota_exempt_until: null,
+        quota_exempt_reason: null,
+      });
+  }, { ...CTX, method: 'expireQuotaExemptions' });
+}
+
+/**
  * Count users matching an optional filter.
  */
 export async function count(filter = {}) {
