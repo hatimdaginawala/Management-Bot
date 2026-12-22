@@ -188,6 +188,10 @@ export async function openNextPeriod(afterKey, { actorId = 'system' } = {}) {
 //  Close
 // ============================================================
 
+export async function listPeriods({ limit = 50 } = {}) {
+  return quotaPeriodRepo.list({ limit });
+}
+
 export async function acquireClosingLock(key) {
   const period = await quotaPeriodRepo.acquireClosingLock(key);
   if (!period) return null;
