@@ -128,11 +128,11 @@ export async function evaluatePeriod(periodKey, {
     }
 
     if (stats.skipped > 0) {
-      await releaseClosingLock(periodKey);
+      await releaseClosingLock(periodKey, locked.closingToken);
       return { status: 'PARTIAL', ...stats, errors: failures };
     }
 
-    await finalizePeriod(periodKey, {
+    await finalizePeriod(periodKey, locked.closingToken, {
       evaluatedCount: stats.evaluated,
       strikesIssuedCount: stats.strikesIssued,
       recoveriesAppliedCount: stats.recoveriesApplied,
@@ -152,7 +152,7 @@ export async function evaluatePeriod(periodKey, {
     logger.info({ periodKey, ...stats }, 'Quota period evaluated');
     return { status: 'EVALUATED', ...stats };
   } catch (err) {
-    if (!dryRun) await releaseClosingLock(periodKey).catch((releaseErr) => {
+    if (!dryRun) await releaseClosingLock(periodKey, locked?.closingToken).catch((releaseErr) => {
       logger.error({ err: releaseErr.message, periodKey }, 'Failed to release quota period lock');
     });
     logger.error({ err: err.message, periodKey }, 'Quota evaluation failed');
