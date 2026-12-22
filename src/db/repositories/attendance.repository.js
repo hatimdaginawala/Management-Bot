@@ -305,7 +305,7 @@ export async function countByTypeInRange({ from, to }) {
   return withDbErrors(async () => {
     const q = db('attendance').where('active', true);
     if (from) q.where('event_at', '>=', from);
-    if (to) q.where('event_at', '<=', to);
+    if (to) q.where('event_at', '<', to);
     const rows = await q
       .groupBy('event_type_key')
       .select('event_type_key')
@@ -322,7 +322,7 @@ export async function distinctCountsInRange({ from, to } = {}) {
   return withDbErrors(async () => {
     const q = db('attendance').where('active', true);
     if (from) q.where('event_at', '>=', from);
-    if (to) q.where('event_at', '<=', to);
+    if (to) q.where('event_at', '<', to);
 
     const [totalRow] = await q.clone().count({ count: '*' });
     const [distinctUsers] = await q.clone().countDistinct({ count: 'user_id' });
