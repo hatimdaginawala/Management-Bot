@@ -24,6 +24,7 @@
       <a class="nav" href="#leaveManagement" id="leaveNav"><span class="nav-icon">◷</span> Leave management</a>
       <a class="nav" href="#noticeManagement" id="noticesNav" style="display:none"><span class="nav-icon">▣</span> Notices</a>
       <a class="nav" href="#strikeManagement" id="strikesNav" style="display:none"><span class="nav-icon">!</span> Strikes</a>
+      <a class="nav" href="#roleManagement" id="rolesNav" style="display:none"><span class="nav-icon">♜</span> Roles & permissions</a>
       <a class="nav" href="#members"><span class="nav-icon">♙</span> Member intelligence</a>
       <a class="nav" href="#memberDirectory" id="memberDirectoryNav"><span class="nav-icon">♟</span> Member directory</a>
       <a class="nav" href="#reports"><span class="nav-icon">▤</span> Reports archive</a>
@@ -164,6 +165,27 @@
           <div class="table-wrap"><table><thead><tr><th>ISSUED</th><th>TYPE</th><th>REASON</th><th>STATUS</th><th>ACTION</th></tr></thead><tbody id="activeStrikeRows"><tr><td colspan="5" class="empty-cell">Enter a Discord ID to load records.</td></tr></tbody></table></div>
           <div class="section-heading" style="margin-top:22px"><h3>Strike history</h3></div>
           <div class="table-wrap"><table><thead><tr><th>ISSUED</th><th>TYPE</th><th>REASON</th><th>STATUS</th><th>RESOLUTION</th></tr></thead><tbody id="strikeHistoryRows"><tr><td colspan="5" class="empty-cell">No history loaded.</td></tr></tbody></table></div>
+        </article>
+      </section>
+
+      <section class="section-block" id="roleManagement" style="display:none">
+        <div class="section-heading"><div><div class="eyebrow">ACCESS GOVERNANCE</div><h2>Roles & permissions</h2></div><span class="section-note">Database-backed role catalogue and assignments</span></div>
+        <article class="panel" id="roleAssignPanel" style="display:none">
+          <div class="panel-head"><div><h3>Assign or remove a role</h3><p>Role hierarchy, permanent-role protections and audit history are enforced by the server.</p></div></div>
+          <form id="roleAssignForm" class="directory-toolbar">
+            <input id="roleTarget" type="text" placeholder="Member Discord ID" required>
+            <input id="roleKey" type="text" placeholder="Exact role key" required>
+            <input id="roleReason" type="text" maxlength="500" placeholder="Reason (optional)">
+            <button class="btn btn-primary btn-small" type="submit">Assign role</button>
+            <button class="btn btn-quiet btn-small" type="button" id="roleRemoveBtn">Remove role</button>
+          </form>
+          <p class="section-note" id="roleActionStatus" role="status"></p>
+        </article>
+        <article class="panel" id="roleCatalogPanel" style="margin-top:13px;display:none">
+          <div class="panel-head"><div><h3>Role catalogue</h3><p>Current active roles and their configured permissions</p></div><button class="btn btn-quiet btn-small" id="rolesReload">↻ Reload</button></div>
+          <div class="table-wrap"><table><thead><tr><th>ROLE</th><th>KEY</th><th>PRIORITY</th><th>QUOTA CATEGORY</th><th>PROTECTION</th><th>PERMISSIONS</th></tr></thead><tbody id="roleRows"><tr><td colspan="6" class="empty-cell">No roles loaded.</td></tr></tbody></table></div>
+          <div class="section-heading" style="margin-top:22px"><h3>Permission catalogue</h3></div>
+          <div id="permissionGroups" class="permission-groups"></div>
         </article>
       </section>
       <section class="section-block" id="reports">
