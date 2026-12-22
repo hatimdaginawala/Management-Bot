@@ -29,7 +29,7 @@ Do not commit the actual `.env` file or share the Client Secret / SESSION_SECRET
 4. Copy the application Client Secret into `DISCORD_OAUTH_CLIENT_SECRET`.
 5. The Client ID can be the existing `DISCORD_CLIENT_ID`, or set it explicitly using `DISCORD_OAUTH_CLIENT_ID`.
 
-The current implementation requests the `identify` scope. Guild membership is checked server-side using the bot token against the configured `DISCORD_GUILD_ID`; users do not need to grant the `guilds.members.read` scope. The bot must remain in the configured guild and have access to retrieve guild members.
+The implementation requests the `identify` and `guilds.members.read` scopes. Guild membership is checked through Discord's current-user guild-member endpoint against the configured `DISCORD_GUILD_ID`. The bot does not need the privileged Guild Members Gateway intent for this dashboard membership check.
 
 ## Login and access rules
 
