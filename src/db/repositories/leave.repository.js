@@ -108,11 +108,11 @@ export async function endAtomic(id, { reason }) {
   }, { ...CTX, method: 'endAtomic' });
 }
 
-export async function cancelAtomic(id, { reason }) {
+export async function cancelAtomic(id, { reason, requesterDiscordId = null }) {
   return withDbErrors(async () => {
-    const affected = await db('leaves')
-      .where({ id, status: 'PENDING' })
-      .update({
+    const query = db('leaves').where({ id, status: 'PENDING' });
+    if (requesterDiscordId) query.andWhere({ discord_id: requesterDiscordId });
+    const affected = await query.update({
         status: 'CANCELLED',
         review_reason: reason ?? 'Cancelled by requester',
       });
