@@ -64,6 +64,7 @@ export async function evaluatePeriod(periodKey, {
   }
   const locked = lockedPeriod;
   const stats = { evaluated: 0, strikesIssued: 0, recoveriesApplied: 0, skipped: 0 };
+  const failures = [];
 
   try {
     const policyByCategory = new Map(
@@ -111,6 +112,7 @@ export async function evaluatePeriod(periodKey, {
         stats.recoveriesApplied += result.recoveriesApplied || 0;
       } catch (err) {
         stats.skipped++;
+        failures.push({ userId: user.id, message: err.message });
         logger.error(
           { err: err.message, userId: user.id, periodKey },
           'Evaluation failed for user — continuing'
@@ -124,7 +126,7 @@ export async function evaluatePeriod(periodKey, {
 
     if (stats.skipped > 0) {
       await releaseClosingLock(periodKey);
-      return { status: 'PARTIAL', ...stats };
+      return { status: 'PARTIAL', ...stats, errors: failures };
     }
 
     await finalizePeriod(periodKey, {
