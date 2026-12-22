@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { asyncHandler } from '../utils/asyncHandler.js';
-import { requireDashboardAuth, requireDashboardPermission } from '../middleware/dashboardAuth.js';
+import { requireDashboardAuth, requireDashboardPermission, requireAnyDashboardPermission } from '../middleware/dashboardAuth.js';
 import * as ctrl from '../controllers/dashboard.controller.js';
 const router = Router();
 router.use(requireDashboardAuth);
@@ -43,6 +43,7 @@ router.post('/strikes/issue', requireDashboardPermission('strikes.issue'), async
 router.post('/strikes/:id/remove', requireDashboardPermission('strikes.remove'), asyncHandler(ctrl.removeStrike));
 router.post('/strikes/:id/recover', requireDashboardPermission('strikes.manage'), asyncHandler(ctrl.recoverStrike));
 
+router.get('/permissions', requireAnyDashboardPermission(['roles.view', 'roles.create', 'roles.edit']), asyncHandler(ctrl.permissionCatalogue));
 router.get('/roles', requireDashboardPermission('roles.view'), asyncHandler(ctrl.roles));
 router.post('/roles', requireDashboardPermission('roles.create'), asyncHandler(ctrl.createRole));
 router.patch('/roles/:key', requireDashboardPermission('roles.edit'), asyncHandler(ctrl.editRole));
