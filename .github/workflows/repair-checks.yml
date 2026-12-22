@@ -38,8 +38,6 @@ jobs:
       DISCORD_CLIENT_ID: test-client
       DISCORD_GUILD_ID: test-guild
       ROBLOX_GROUP_ID: test-group
-      # The isolated MySQL service uses its generated self-signed TLS cert.
-      NODE_TLS_REJECT_UNAUTHORIZED: "0"
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -56,5 +54,10 @@ jobs:
             | xargs -0 -n1 node --check
       - name: Apply migrations to isolated test database
         run: npx knex --knexfile knexfile.js migrate:latest --env test
+      - name: Trust the isolated MySQL test CA
+        run: |
+          mysql_container="$(docker ps -q --filter ancestor=mysql:8.4 | head -n1)"
+          docker cp "$mysql_container:/var/lib/mysql/ca.pem" "$RUNNER_TEMP/mysql-ca.pem"
+          echo "NODE_EXTRA_CA_CERTS=$RUNNER_TEMP/mysql-ca.pem" >> "$GITHUB_ENV"
       - name: Run focused MySQL integration tests
         run: node --test tests/repair.mysql.test.js
