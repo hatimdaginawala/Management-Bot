@@ -44,6 +44,8 @@ router.post('/strikes/:id/remove', requireDashboardPermission('strikes.remove'),
 router.post('/strikes/:id/recover', requireDashboardPermission('strikes.manage'), asyncHandler(ctrl.recoverStrike));
 
 router.get('/roles', requireDashboardPermission('roles.view'), asyncHandler(ctrl.roles));
+router.post('/roles', requireDashboardPermission('roles.create'), asyncHandler(ctrl.createRole));
+router.patch('/roles/:key', requireDashboardPermission('roles.edit'), asyncHandler(ctrl.editRole));
 router.post('/roles/assign', requireDashboardPermission('roles.assign'), asyncHandler(ctrl.assignRole));
 router.post('/roles/remove', requireDashboardPermission('roles.assign'), asyncHandler(ctrl.removeRole));
 
