@@ -10,6 +10,7 @@ import * as strikeService from '../services/strike.service.js';
 import * as strikeRepo from '../db/repositories/strike.repository.js';
 import * as roleService from '../services/role.service.js';
 import * as permissionRepo from '../db/repositories/permission.repository.js';
+import * as removalRequestService from '../services/removalRequest.service.js';
 import * as eventService from '../services/event.service.js';
 import { NotFoundError } from '../utils/errors.js';
 
@@ -314,5 +315,32 @@ export async function editRole(req, res) {
     if (req.body[key] !== undefined) patch[key] = req.body[key];
   }
   const result = await roleService.editRole(req.dashboardAuth.session.discordId, req.params.key, patch);
+  res.json({ success: true, data: result });
+}
+
+
+// Removal requests. Reviewer identity is always taken from the authenticated session.
+export async function removalRequests(req, res) {
+  const result = await removalRequestService.listPendingRemovals({
+    page: req.query.page,
+    pageSize: req.query.pageSize,
+    reason: req.query.reason || null,
+  });
+  res.json({ success: true, data: result });
+}
+export async function approveRemovalRequest(req, res) {
+  const result = await removalRequestService.approveRemoval(
+    req.dashboardAuth.session.discordId,
+    req.params.id,
+    { reason: req.body.reason, effectiveAt: req.body.effectiveAt || null }
+  );
+  res.json({ success: true, data: result });
+}
+export async function dismissRemovalRequest(req, res) {
+  const result = await removalRequestService.dismissRemoval(
+    req.dashboardAuth.session.discordId,
+    req.params.id,
+    { reason: req.body.reason }
+  );
   res.json({ success: true, data: result });
 }
