@@ -1,0 +1,165 @@
+import crypto from 'node:crypto';
+import config from '../config/index.js';
+import * as userRepo from '../db/repositories/user.repository.js';
+import * as permissionService from './permission.service.js';
+
+const COOKIE = '24gr_session';
+const STATE_COOKIE = '24gr_oauth_state';
+const SESSION_SECONDS = 7 * 24 * 60 * 60;
+const STATE_SECONDS = 10 * 60;
+
+function oauthConfig() {
+  const { oauth } = config.discord;
+  if (!oauth.clientId || !oauth.clientSecret || !oauth.redirectUri || !config.session.secret) {
+    const error = new Error('Discord dashboard OAuth is not configured. Set DISCORD_OAUTH_CLIENT_ID, DISCORD_OAUTH_CLIENT_SECRET, DISCORD_OAUTH_REDIRECT_URI and SESSION_SECRET.');
+    error.statusCode = 503;
+    throw error;
+  }
+  return oauth;
+}
+function sign(value) {
+  return crypto.createHmac('sha256', config.session.secret).update(value).digest('base64url');
+}
+function encode(payload) {
+  const body = Buffer.from(JSON.stringify(payload)).toString('base64url');
+  return body + '.' + sign(body);
+}
+function decode(token) {
+  if (!token || typeof token !== 'string') return null;
+  const [body, signature] = token.split('.');
+  if (!body || !signature) return null;
+  const expected = Buffer.from(sign(body));
+  const actual = Buffer.from(signature);
+  if (expected.length !== actual.length || !crypto.timingSafeEqual(expected, actual)) return null;
+  try {
+    const payload = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
+    if (!payload.exp || payload.exp <= Math.floor(Date.now() / 1000)) return null;
+    return payload;
+  } catch { return null; }
+}
+function cookieOptions(maxAge) {
+  return { httpOnly: true, secure: config.isProduction, sameSite: 'lax', path: '/', maxAge };
+}
+function parseCookies(header = '') {
+  return Object.fromEntries(header.split(';').map((part) => {
+    const index = part.indexOf('=');
+    return index < 0 ? ['', ''] : [part.slice(0, index).trim(), decodeURIComponent(part.slice(index + 1).trim())];
+  }).filter(([key]) => key));
+}
+export function getSession(req) {
+  const token = parseCookies(req.headers.cookie)[COOKIE];
+  const payload = decode(token);
+  return payload?.discordId ? payload : null;
+}
+export function clearSession(res) {
+  res.clearCookie(COOKIE, { httpOnly: true, secure: config.isProduction, sameSite: 'lax', path: '/' });
+  res.clearCookie(STATE_COOKIE, { httpOnly: true, secure: config.isProduction, sameSite: 'lax', path: '/' });
+}
+export function beginDiscordLogin(res) {
+  const oauth = oauthConfig();
+  const state = crypto.randomBytes(32).toString('base64url');
+  res.cookie(STATE_COOKIE, encode({ value: state, exp: Math.floor(Date.now() / 1000) + STATE_SECONDS }), cookieOptions(STATE_SECONDS * 1000));
+  const params = new URLSearchParams({
+    client_id: oauth.clientId,
+    redirect_uri: oauth.redirectUri,
+    response_type: 'code',
+    scope: 'identify',
+    state,
+    prompt: 'consent',
+  });
+  return 'https://discord.com/oauth2/authorize?' + params.toString();
+}
+async function discordRequest(url, options = {}) {
+  const response = await fetch(url, options);
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error(data.message || 'Discord authentication request failed.');
+    error.statusCode = response.status === 401 ? 401 : 502;
+    throw error;
+  }
+  return data;
+}
+export async function completeDiscordLogin(req, res) {
+  const oauth = oauthConfig();
+  const cookies = parseCookies(req.headers.cookie);
+  const state = decode(cookies[STATE_COOKIE]);
+  if (!state || !req.query.state || state.value !== req.query.state) {
+    const error = new Error('OAuth state validation failed. Please try signing in again.');
+    error.statusCode = 400;
+    throw error;
+  }
+  if (req.query.error) {
+    const error = new Error('Discord authorization was cancelled or denied.');
+    error.statusCode = 401;
+    throw error;
+  }
+  const code = req.query.code;
+  if (!code || typeof code !== 'string') {
+    const error = new Error('Discord did not return an authorization code.');
+    error.statusCode = 400;
+    throw error;
+  }
+  const form = new URLSearchParams({
+    client_id: oauth.clientId,
+    client_secret: oauth.clientSecret,
+    grant_type: 'authorization_code',
+    code,
+    redirect_uri: oauth.redirectUri,
+  });
+  const token = await discordRequest('https://discord.com/api/v10/oauth2/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: form,
+  });
+  const identity = await discordRequest('https://discord.com/api/v10/users/@me', {
+    headers: { Authorization: 'Bearer ' + token.access_token },
+  });
+  if (!/^\d{17,20}$/.test(identity.id || '')) {
+    const error = new Error('Discord returned an invalid user identity.');
+    error.statusCode = 401;
+    throw error;
+  }
+  // Verify current guild membership using the bot's server-side credential.
+  const memberResponse = await fetch('https://discord.com/api/v10/guilds/' + config.discord.guildId + '/members/' + identity.id, {
+    headers: { Authorization: 'Bot ' + config.discord.token },
+  });
+  if (memberResponse.status === 404) {
+    const error = new Error('You must be a member of the 24th Guard Rifles Discord server to access this dashboard.');
+    error.statusCode = 403;
+    throw error;
+  }
+  if (!memberResponse.ok) {
+    const error = new Error('Unable to verify Discord server membership. Please try again later.');
+    error.statusCode = 502;
+    throw error;
+  }
+  const user = await userRepo.findByDiscordId(identity.id);
+  if (!user || user.status !== 'ACTIVE') {
+    const error = new Error('Your Discord account is not linked to an active 24th Guard Rifles member record. Contact an administrator.');
+    error.statusCode = 403;
+    throw error;
+  }
+  const permissions = await permissionService.getEffectivePermissionsArray(user.id);
+  const assignments = await permissionService.getUserRolesSummary(user.id);
+  const payload = {
+    discordId: identity.id,
+    userId: user.id,
+    username: identity.username,
+    globalName: identity.global_name || null,
+    avatar: identity.avatar || null,
+    exp: Math.floor(Date.now() / 1000) + SESSION_SECONDS,
+  };
+  res.cookie(COOKIE, encode(payload), cookieOptions(SESSION_SECONDS * 1000));
+  res.clearCookie(STATE_COOKIE, { httpOnly: true, secure: config.isProduction, sameSite: 'lax', path: '/' });
+  return { user, identity, permissions, roles: assignments };
+}
+export async function getAuthenticatedUser(req) {
+  const session = getSession(req);
+  if (!session) return null;
+  const user = await userRepo.findByDiscordId(session.discordId);
+  if (!user || user.status !== 'ACTIVE') return null;
+  const permissions = await permissionService.getEffectivePermissionsArray(user.id);
+  const roles = await permissionService.getUserRolesSummary(user.id);
+  return { session, user, permissions, roles };
+}
+export function sessionDurationSeconds() { return SESSION_SECONDS; }
