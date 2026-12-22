@@ -177,52 +177,79 @@
         </article>
       </section>
       <section class="section-block" id="roleManagement" style="display:none">
-        <div class="section-heading"><div><div class="eyebrow">ACCESS GOVERNANCE</div><h2>Roles & permissions</h2></div><span class="section-note">Database-backed role catalogue and assignments</span></div>
-        
-        <article class="panel" id="roleCreatePanel" style="display:none">
-          <div class="panel-head"><div><h3>Create a custom role</h3><p>New roles are subject to your role priority and the server's permission validation.</p></div></div>
-          <form id="roleCreateForm" class="directory-toolbar role-form-grid">
-            <input id="newRoleKey" type="text" pattern="[a-z][a-z0-9_]{1,40}" placeholder="role_key" required>
-            <input id="newRoleName" type="text" maxlength="80" placeholder="Role name" required>
-            <input id="newRoleDescription" type="text" maxlength="500" placeholder="Description">
-            <input id="newRolePriority" type="number" min="0" max="999" placeholder="Priority" required>
-            <select id="newRoleQuota"><option value="NONE">No quota category</option><option value="STAFF">Staff</option><option value="LOW_RANK">Low rank</option></select>
-            <div class="permission-picker" id="newRolePermissionPicker"><button type="button" class="permission-picker-trigger" aria-expanded="false">Choose permissions <span class="picker-count">0 selected</span></button><div class="permission-picker-menu"><input class="permission-search" type="search" placeholder="Search permissions"><div class="permission-options"></div></div></div>
-            <button class="btn btn-primary btn-small" type="submit">Create role</button>
-          </form>
-          <p class="section-note" id="roleCreateStatus" role="status"></p>
-        </article>
-        <article class="panel" id="roleEditPanel" style="display:none;margin-top:13px">
-          <div class="panel-head"><div><h3>Edit a custom role</h3><p>Permanent and protected roles remain non-editable.</p></div></div>
-          <form id="roleEditForm" class="directory-toolbar role-form-grid">
-            <input id="editRoleKey" type="text" placeholder="Existing role key" required>
-            <input id="editRoleName" type="text" maxlength="80" placeholder="New role name">
-            <input id="editRoleDescription" type="text" maxlength="500" placeholder="Description">
-            <input id="editRolePriority" type="number" min="0" max="999" placeholder="Priority">
-            <select id="editRoleQuota"><option value="">Keep quota category</option><option value="NONE">No quota category</option><option value="STAFF">Staff</option><option value="LOW_RANK">Low rank</option></select>
-            <div class="permission-picker" id="editRolePermissionPicker"><button type="button" class="permission-picker-trigger" aria-expanded="false">Choose permissions <span class="picker-count">0 selected</span></button><div class="permission-picker-menu"><input class="permission-search" type="search" placeholder="Search permissions"><div class="permission-options"></div></div></div>
-            <select id="editRoleActive"><option value="">Keep current status</option><option value="true">Set active</option><option value="false">Set inactive</option></select>\n            <label class="inline-check"><input id="replaceRolePermissions" type="checkbox"> Replace permissions (including clearing all)</label>
-            <button class="btn btn-primary btn-small" type="submit">Save role changes</button>
-          </form>
-          <p class="section-note" id="roleEditStatus" role="status"></p>
-        </article>
-        <article class="panel" id="roleAssignPanel" style="display:none">
-          <div class="panel-head"><div><h3>Assign or remove a role</h3><p>Role hierarchy, permanent-role protections and audit history are enforced by the server.</p></div></div>
-          <form id="roleAssignForm" class="directory-toolbar role-form-grid role-assign-grid">
-            <input id="roleTarget" type="text" placeholder="Member Discord ID" required>
-            <input id="roleKey" type="text" placeholder="Exact role key" required>
-            <input id="roleReason" type="text" maxlength="500" placeholder="Reason (optional)">
-            <button class="btn btn-primary btn-small" type="submit">Assign role</button>
-            <button class="btn btn-quiet btn-small" type="button" id="roleRemoveBtn">Remove role</button>
-          </form>
-          <p class="section-note" id="roleActionStatus" role="status"></p>
-        </article>
-        <article class="panel" id="roleCatalogPanel" style="margin-top:13px;display:none">
-          <div class="panel-head"><div><h3>Role catalogue</h3><p>Current active roles and their configured permissions</p></div><button class="btn btn-quiet btn-small" id="rolesReload">↻ Reload</button></div>
-          <div class="table-wrap"><table><thead><tr><th>ROLE</th><th>KEY</th><th>PRIORITY</th><th>QUOTA CATEGORY</th><th>PROTECTION</th><th>PERMISSIONS</th></tr></thead><tbody id="roleRows"><tr><td colspan="6" class="empty-cell">No roles loaded.</td></tr></tbody></table></div>
-          <div class="section-heading" style="margin-top:22px"><h3>Permission catalogue</h3></div>
-          <div id="permissionGroups" class="permission-groups"></div>
-        </article>
+        <div class="section-heading"><div><div class="eyebrow">ACCESS GOVERNANCE</div><h2>Roles &amp; permissions</h2><p class="module-intro">Manage role definitions, member assignments and the permission catalogue in separate workspaces.</p></div><span class="section-note">Database-backed access control</span></div>
+        <nav class="role-workspace-nav" aria-label="Roles and permissions sections" id="roleWorkspaceNav">
+          <button type="button" class="role-tab active" data-role-tab="catalogue">Role catalogue <span id="roleTabCount">—</span></button>
+          <button type="button" class="role-tab" data-role-tab="create" id="roleCreateTab">Create role</button>
+          <button type="button" class="role-tab" data-role-tab="edit" id="roleEditTab">Edit role</button>
+          <button type="button" class="role-tab" data-role-tab="assign" id="roleAssignTab">Member assignments</button>
+          <button type="button" class="role-tab" data-role-tab="permissions">Permission catalogue</button>
+        </nav>
+        <div class="role-workspace">
+          <div class="role-tab-panel" data-role-panel="catalogue" id="roleCatalogPanel" style="display:none">
+            <article class="panel">
+              <div class="panel-head"><div><h3>Configured roles</h3><p>Review role priority, protection and assigned permissions.</p></div><button class="btn btn-quiet btn-small" id="rolesReload">↻ Reload</button></div>
+              <div class="table-wrap"><table><thead><tr><th>ROLE</th><th>KEY</th><th>PRIORITY</th><th>QUOTA CATEGORY</th><th>PROTECTION</th><th>PERMISSIONS</th></tr></thead><tbody id="roleRows"><tr><td colspan="6" class="empty-cell">No roles loaded.</td></tr></tbody></table></div>
+            </article>
+          </div>
+          <div class="role-tab-panel" data-role-panel="create" id="roleCreatePanel" style="display:none">
+            <article class="panel">
+              <div class="panel-head"><div><h3>Create a custom role</h3><p>Define its identity first, then choose only the permissions it needs.</p></div></div>
+              <form id="roleCreateForm" class="role-editor-form">
+                <div class="role-form-section"><div class="role-form-section-title">Role details</div><div class="role-form-fields">
+                  <label>Role key<input id="newRoleKey" type="text" pattern="[a-z][a-z0-9_]{1,40}" placeholder="e.g. event_moderator" required><small>Lowercase letters, numbers and underscores.</small></label>
+                  <label>Display name<input id="newRoleName" type="text" maxlength="80" placeholder="Role name" required></label>
+                  <label class="span-two">Description<input id="newRoleDescription" type="text" maxlength="500" placeholder="What is this role responsible for?"></label>
+                  <label>Priority<input id="newRolePriority" type="number" min="0" max="999" placeholder="0–999" required></label>
+                  <label>Quota category<select id="newRoleQuota"><option value="NONE">No quota category</option><option value="STAFF">Staff</option><option value="LOW_RANK">Low rank</option></select></label>
+                </div></div>
+                <div class="role-form-section"><div class="role-form-section-title">Permissions <span>Select the minimum access required.</span></div>
+                  <div class="permission-picker" id="newRolePermissionPicker"><button type="button" class="permission-picker-trigger" aria-expanded="false">Choose permissions <span class="picker-count">0 selected</span></button><div class="permission-picker-menu"><input class="permission-search" type="search" placeholder="Search permissions"><div class="permission-options"></div></div></div>
+                </div>
+                <div class="role-form-actions"><p class="section-note" id="roleCreateStatus" role="status"></p><button class="btn btn-primary" type="submit">Create role</button></div>
+              </form>
+            </article>
+          </div>
+          <div class="role-tab-panel" data-role-panel="edit" id="roleEditPanel" style="display:none">
+            <article class="panel">
+              <div class="panel-head"><div><h3>Edit a custom role</h3><p>Only change the fields you intend to update. Protected roles remain non-editable.</p></div></div>
+              <form id="roleEditForm" class="role-editor-form">
+                <div class="role-form-section"><div class="role-form-section-title">Select role and update details</div><div class="role-form-fields">
+                  <label>Existing role key<input id="editRoleKey" type="text" placeholder="Enter exact role key" required></label>
+                  <label>Display name<input id="editRoleName" type="text" maxlength="80" placeholder="Leave blank to keep current"></label>
+                  <label class="span-two">Description<input id="editRoleDescription" type="text" maxlength="500" placeholder="Leave blank to keep current"></label>
+                  <label>Priority<input id="editRolePriority" type="number" min="0" max="999" placeholder="Leave blank to keep current"></label>
+                  <label>Quota category<select id="editRoleQuota"><option value="">Keep current category</option><option value="NONE">No quota category</option><option value="STAFF">Staff</option><option value="LOW_RANK">Low rank</option></select></label>
+                  <label>Status<select id="editRoleActive"><option value="">Keep current status</option><option value="true">Active</option><option value="false">Inactive</option></select></label>
+                </div></div>
+                <div class="role-form-section"><div class="role-form-section-title">Replace permissions <span>Leave unchecked to preserve existing permissions.</span></div>
+                  <label class="inline-check role-replace-check"><input id="replaceRolePermissions" type="checkbox"> Replace the complete permission set</label>
+                  <div class="permission-picker" id="editRolePermissionPicker"><button type="button" class="permission-picker-trigger" aria-expanded="false">Choose replacement permissions <span class="picker-count">0 selected</span></button><div class="permission-picker-menu"><input class="permission-search" type="search" placeholder="Search permissions"><div class="permission-options"></div></div></div>
+                </div>
+                <div class="role-form-actions"><p class="section-note" id="roleEditStatus" role="status"></p><button class="btn btn-primary" type="submit">Save changes</button></div>
+              </form>
+            </article>
+          </div>
+          <div class="role-tab-panel" data-role-panel="assign" id="roleAssignPanel" style="display:none">
+            <article class="panel">
+              <div class="panel-head"><div><h3>Member role assignment</h3><p>Assign or remove a role for a member. Hierarchy and protected-role rules are enforced by the server.</p></div></div>
+              <form id="roleAssignForm" class="role-editor-form">
+                <div class="role-form-section"><div class="role-form-fields">
+                  <label>Member Discord ID<input id="roleTarget" type="text" placeholder="Discord user ID" required></label>
+                  <label>Role key<input id="roleKey" type="text" placeholder="Exact role key" required></label>
+                  <label class="span-two">Reason <span class="field-optional">Optional</span><input id="roleReason" type="text" maxlength="500" placeholder="Reason for this assignment change"></label>
+                </div></div>
+                <div class="role-form-actions"><p class="section-note" id="roleActionStatus" role="status"></p><div><button class="btn btn-primary" type="submit">Assign role</button> <button class="btn btn-quiet" type="button" id="roleRemoveBtn">Remove role</button></div></div>
+              </form>
+            </article>
+          </div>
+          <div class="role-tab-panel" data-role-panel="permissions" id="permissionCatalogPanel" style="display:none">
+            <article class="panel">
+              <div class="panel-head"><div><h3>Permission catalogue</h3><p>Available permission keys grouped by functional area. Use these when designing a role.</p></div></div>
+              <div id="permissionGroups" class="permission-groups"></div>
+            </article>
+          </div>
+        </div>
       </section>
       <section class="section-block" id="reports">
         <div class="section-heading"><div><div class="eyebrow">DOCUMENTS</div><h2>Reports archive</h2></div><span class="section-note">Previously generated management reports</span></div>
