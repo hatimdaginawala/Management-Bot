@@ -420,3 +420,86 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 @media(prefers-reduced-motion:reduce){
   #roleManagement .role-tab-panel{animation:none}
 }
+
+/* Member directory workspace refinement. Existing markup, data loading and pagination remain unchanged. */
+#memberDirectory{max-width:100%;min-width:0}
+#memberDirectory>.section-heading{align-items:flex-end;gap:16px;margin-bottom:17px}
+#memberDirectory>.section-heading h2{font-size:clamp(25px,3vw,31px);letter-spacing:.35px}
+#memberDirectory>.section-heading .section-note{
+  padding:7px 10px;border:1px solid #493335;border-radius:20px;
+  background:rgba(121,13,18,.09);color:#c3a5a1;white-space:nowrap
+}
+#memberDirectory>.panel{
+  padding:clamp(15px,2vw,23px);border:1px solid #403334;
+  background:linear-gradient(150deg,#211a19,#191515)
+}
+#memberDirectory .directory-toolbar{
+  display:grid;grid-template-columns:minmax(220px,1fr) minmax(160px,220px) auto;
+  gap:10px;margin:0 0 15px;align-items:center
+}
+#memberDirectory #memberSearch,
+#memberDirectory #memberStatus{
+  width:100%;min-width:0;min-height:42px;padding:10px 13px;
+  border:1px solid #493738;border-radius:8px;background:#100e0e;
+  color:#f1e8e4;font:500 11px "DM Sans",sans-serif;outline:none
+}
+#memberDirectory #memberSearch::placeholder{color:#887b78}
+#memberDirectory #memberSearch:focus,
+#memberDirectory #memberStatus:focus{
+  border-color:#a34b52;box-shadow:0 0 0 3px rgba(165,27,34,.16)
+}
+#memberDirectory #memberSearchBtn{
+  min-height:40px;padding:9px 17px;border-radius:7px;
+  border-color:#854047;background:#4a1b20;color:#f8eeee
+}
+#memberDirectory #memberSearchBtn:hover{background:#702027;border-color:#b1535a}
+#memberDirectory .table-wrap{
+  margin-top:0;border:1px solid #392d2d;border-radius:9px;
+  background:rgba(10,8,8,.16)
+}
+#memberDirectory table{min-width:720px}
+#memberDirectory thead th{
+  position:sticky;top:0;z-index:1;padding:13px 14px;
+  background:#211918;color:#b99b99;border-bottom:1px solid #503638;
+  font-size:8px;letter-spacing:1.35px
+}
+#memberDirectory tbody td{
+  padding:13px 14px;border-bottom:1px solid #332829;
+  color:#e4d9d5;font-size:11px;vertical-align:middle
+}
+#memberDirectory tbody tr{transition:background .14s ease}
+#memberDirectory tbody tr:hover{background:rgba(121,13,18,.1)}
+#memberDirectory tbody tr:last-child td{border-bottom:0}
+#memberDirectory tbody td:first-child{font-weight:650;color:#f4eae6}
+#memberDirectory tbody td:nth-child(2){color:#c5b4b0}
+#memberDirectory tbody td:nth-child(4){white-space:normal;min-width:160px;max-width:290px;line-height:1.55;color:#cdbab5}
+#memberDirectory .status-badge{font-size:8px;padding:5px 8px}
+#memberDirectory .directory-footer{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:15px 2px 0;color:#a99692;font-size:10px
+}
+#memberDirectory .directory-footer>span{font-variant-numeric:tabular-nums}
+#memberDirectory .directory-footer>div{display:flex;gap:7px}
+#memberDirectory .directory-footer button{
+  min-width:83px;min-height:34px;border:1px solid #493638;border-radius:7px;
+  background:#211919;color:#e1d4d0;font-size:10px
+}
+#memberDirectory .directory-footer button:not(:disabled):hover{
+  border-color:#995057;background:#321d1f;color:#fff
+}
+#memberDirectory .directory-footer button:disabled{opacity:.38;cursor:not-allowed}
+@media(max-width:760px){
+  #memberDirectory>.section-heading{align-items:flex-start;flex-direction:column}
+  #memberDirectory>.section-heading .section-note{white-space:normal}
+  #memberDirectory .directory-toolbar{grid-template-columns:minmax(0,1fr) auto}
+  #memberDirectory #memberSearch{grid-column:1/-1}
+  #memberDirectory #memberStatus{grid-column:1;min-width:0}
+  #memberDirectory #memberSearchBtn{grid-column:2}
+}
+@media(max-width:420px){
+  #memberDirectory .directory-toolbar{grid-template-columns:1fr}
+  #memberDirectory #memberSearch,#memberDirectory #memberStatus,#memberDirectory #memberSearchBtn{grid-column:1;width:100%}
+  #memberDirectory .directory-footer{align-items:flex-start;flex-direction:column}
+  #memberDirectory .directory-footer>div{width:100%}
+  #memberDirectory .directory-footer button{flex:1}
+}
