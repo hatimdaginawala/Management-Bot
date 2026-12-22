@@ -63,7 +63,7 @@ export function beginDiscordLogin(res) {
     client_id: oauth.clientId,
     redirect_uri: oauth.redirectUri,
     response_type: 'code',
-    scope: 'identify',
+    scope: 'identify guilds.members.read',
     state,
     prompt: 'consent',
   });
@@ -119,11 +119,11 @@ export async function completeDiscordLogin(req, res) {
     error.statusCode = 401;
     throw error;
   }
-  // Verify current guild membership using the bot's server-side credential.
-  const memberResponse = await fetch('https://discord.com/api/v10/guilds/' + config.discord.guildId + '/members/' + identity.id, {
-    headers: { Authorization: 'Bot ' + config.discord.token },
+  // Verify membership using the OAuth-authorized current-user guild-member endpoint.
+  const memberResponse = await fetch('https://discord.com/api/v10/users/@me/guilds/' + config.discord.guildId + '/member', {
+    headers: { Authorization: 'Bearer ' + token.access_token },
   });
-  if (memberResponse.status === 404) {
+  if (memberResponse.status === 404 || memberResponse.status === 403) {
     const error = new Error('You must be a member of the 24th Guard Rifles Discord server to access this dashboard.');
     error.statusCode = 403;
     throw error;
