@@ -90,26 +90,29 @@ export async function issueManualStrike(actorId, {
     issuedBy: actorId,
   });
 
-  await audit({
-    actorId,
-    action: 'strike.manual_issued',
-    category: 'STRIKE',
-    targetType: 'Strike',
-    targetId: strike.id,
-    after: {
-      userId: String(user.id),
-      discordId: user.discord_id,
-      type: 'MANUAL',
-    },
-    reason: reason.trim(),
-  });
+  const outcomes = await Promise.allSettled([
+const auditPromise = audit({
+      actorId,
+      action: 'strike.manual_issued',
+      category: 'STRIKE',
+      targetType: 'Strike',
+      targetId: strike.id,
+      after: {
+        userId: String(user.id),
+        discordId: user.discord_id,
+        type: 'MANUAL',
+      },
+      reason: reason.trim(),
+    });,
+    checkThresholdAndCreateRemoval(user),
+  ]);
+  const failed = outcomes.find((outcome) => outcome.status === 'rejected');
+  if (failed) throw failed.reason;
 
   logger.info(
     { strikeId: strike.id, discordId: user.discord_id, actorId },
     'Manual strike issued'
   );
-
-  await checkThresholdAndCreateRemoval(user);
 
   return strike;
 }
