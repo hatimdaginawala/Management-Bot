@@ -138,7 +138,7 @@ export async function recoverOldestAtomic(userId, { resolvedBy, reason, periodKe
       .orderBy('issued_at', 'asc')
       .first();
     if (!row) return null;
-    await trx('strikes')
+    const affected = await trx('strikes')
       .where({ id: row.id, status: 'ACTIVE' })
       .update({
         status: 'RECOVERED',
@@ -147,6 +147,7 @@ export async function recoverOldestAtomic(userId, { resolvedBy, reason, periodKe
         resolution_reason: reason,
         recovered_in_period_key: periodKey,
       });
+    if (affected === 0) return null;
     const updated = await trx('strikes').where({ id: row.id }).first();
     return convertRow(updated, { booleanFields: BOOLEAN_FIELDS });
   }, { ...CTX, method: 'recoverOldestAtomic' });
@@ -184,9 +185,9 @@ export async function countActiveForUser(discordId) {
  * Bulk cancel every ACTIVE strike for a user (D10 rejoin reset).
  * Returns the number affected.
  */
-export async function cancelAllActiveForUser(userId, { resolvedBy, reason }) {
+export async function cancelAllActiveForUser(userId, { resolvedBy, reason }, trx = db) {
   return withDbErrors(async () => {
-    return db('strikes')
+    return trx('strikes')
       .where({ user_id: userId, status: 'ACTIVE' })
       .update({
         status: 'CANCELLED',
