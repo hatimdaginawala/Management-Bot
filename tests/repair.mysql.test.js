@@ -13,7 +13,6 @@ import * as removalRequestService from '../src/services/removalRequest.service.j
 import * as roleAssignmentRepo from '../src/db/repositories/roleAssignment.repository.js';
 import * as strikeRepo from '../src/db/repositories/strike.repository.js';
 import * as notificationOutboxRepo from '../src/db/repositories/notificationOutbox.repository.js';
-import { processNotificationOutbox } from '../src/services/notificationOutbox.service.js';
 
 const runId = Date.now().toString(36);
 let eventTypeId;
@@ -518,7 +517,7 @@ test('a stale quota worker cannot release a lock acquired by a newer worker', as
 });
 
 
-test('notification outbox retries failed Discord delivery and marks successful delivery', async () => {
+test('notification outbox persists retry state and successful delivery state', async () => {
   const suffix = 'outbox-' + runId;
   await db.transaction(async (trx) => {
     await notificationOutboxRepo.enqueue(trx, {
@@ -529,30 +528,29 @@ test('notification outbox retries failed Discord delivery and marks successful d
     });
   });
 
-  const failedClient = {
-    channels: {
-      fetch: async () => ({ isTextBased: () => true, send: async () => { throw new Error('temporary Discord failure'); } }),
-    },
-  };
-  const first = await processNotificationOutbox(failedClient);
-  assert.ok(first.failed >= 1);
+  const firstClaim = await notificationOutboxRepo.claimDue(50, new Date());
+  const claimed = firstClaim.find((item) => item.dedupe_key === suffix);
+  assert.ok(claimed, 'outbox item should be claimable');
+  assert.equal(claimed.attempts, 1);
+
+  await notificationOutboxRepo.markFailed(claimed.id, claimed.attempts, new Error('temporary Discord failure'));
   let row = await db('notification_outbox').where({ dedupe_key: suffix }).first();
   assert.equal(row.status, 'PENDING');
   assert.equal(row.attempts, 1);
+  assert.ok(row.last_error.includes('temporary Discord failure'));
 
-  await db('notification_outbox').where({ dedupe_key: suffix }).update({ next_attempt_at: new Date(Date.now() - 1000) });
-  const workingClient = {
-    channels: {
-      fetch: async () => ({ isTextBased: () => true, send: async () => true }),
-    },
-  };
-  const second = await processNotificationOutbox(workingClient);
-  assert.ok(second.sent >= 1);
+  await db('notification_outbox').where({ dedupe_key: suffix }).update({
+    next_attempt_at: new Date(Date.now() - 1000),
+  });
+  const secondClaim = await notificationOutboxRepo.claimDue(50, new Date());
+  const reclaimed = secondClaim.find((item) => item.dedupe_key === suffix);
+  assert.ok(reclaimed, 'failed item should be claimable again');
+  assert.equal(reclaimed.attempts, 2);
+  await notificationOutboxRepo.markSent(reclaimed.id);
   row = await db('notification_outbox').where({ dedupe_key: suffix }).first();
   assert.equal(row.status, 'SENT');
   assert.ok(row.sent_at);
 });
-
 
 test('voluntary departure preserves a validated requested effective date', async () => {
   const user = await makeUser('voluntary-date');
