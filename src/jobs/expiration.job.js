@@ -2,8 +2,7 @@ import * as leaveRepo from '../db/repositories/leave.repository.js';
 import * as noticeService from '../services/notice.service.js';
 import * as verificationRepo from '../db/repositories/verification.repository.js';
 import * as userRepo from '../db/repositories/user.repository.js';
-import { dmLeaveUser } from '../bot/utils/leaveDm.js';
-import { COLORS } from '../bot/embedBuilders.js';
+import { processNotificationOutbox } from '../services/notificationOutbox.service.js';
 import logger from '../config/logger.js';
 
 export const name = 'expiration-sweep';
@@ -16,29 +15,7 @@ export async function run({ client = null } = {}) {
   const expiredLeaves = await leaveRepo.expireDueWithRows(now);
   const leavesExpired = expiredLeaves.length;
 
-  if (client && expiredLeaves.length > 0) {
-    for (const leave of expiredLeaves) {
-      try {
-        await dmLeaveUser(client, {
-          discordId: leave.discord_id,
-          startAt: leave.start_at,
-          endAt: leave.end_at,
-          reason: leave.reason,
-          _id: leave.id,
-        }, {
-          title: 'Leave Ended',
-          color: COLORS.INFO,
-          extraLine:
-            'Your leave has ended. You are once again subject to weekly quota — welcome back!',
-        });
-      } catch (err) {
-        logger.warn(
-          { leaveId: leave.id, err: err.message },
-          'Leave expiry notification failed'
-        );
-      }
-    }
-  }
+  const notifications = await processNotificationOutbox(client);
 
   // ---------- Notices ----------
   const noticesExpired = await noticeService.expireNotices({ asOf: now });
@@ -54,5 +31,5 @@ export async function run({ client = null } = {}) {
     );
   }
 
-  return { leavesExpired, noticesExpired, verificationsExpired, quotaExemptionsExpired };
+  return { leavesExpired, noticesExpired, verificationsExpired, quotaExemptionsExpired, notifications };
 }
