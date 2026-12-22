@@ -92,12 +92,10 @@ export async function create(data) {
 export async function updateById(id, data, trx = db) {
   return withDbErrors(async () => {
     const patch = mapToColumns(data);
-    if (Object.keys(patch).length === 0) {
-      const existing = await trx('users').where({ id }).first();
-      return convertRow(existing, { booleanFields: BOOLEAN_FIELDS });
+    if (Object.keys(patch).length > 0) {
+      await trx('users').where({ id }).update(patch);
     }
-    await trx('users').where({ id }).update(patch);
-    const row = await db('users').where({ id }).first();
+    const row = await trx('users').where({ id }).first();
     return convertRow(row, { booleanFields: BOOLEAN_FIELDS });
   }, { ...CTX, method: 'updateById' });
 }
