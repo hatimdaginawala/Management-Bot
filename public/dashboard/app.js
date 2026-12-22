@@ -69,6 +69,7 @@ function renderEventRows(rows){
   }).join(''):'<tr><td colspan="6" class="empty-cell">No events match the selected view and filters.</td></tr>';
 }
 async function loadEvents(page=state.eventPage){
+  $('eventCreateToggle').hidden=!eventCan('create');
   const query=new URLSearchParams({page:String(page),pageSize:'15',status:$('eventStatusFilter').value});
   const host=$('eventHostFilter').value.trim(),from=$('eventFromFilter').value,to=$('eventToFilter').value;
   if(host)query.set('hostDiscordId',host);
