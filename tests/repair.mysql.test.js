@@ -9,6 +9,8 @@ import * as eventService from '../src/services/event.service.js';
 import { evaluatePeriod } from '../src/services/quotaEvaluation.service.js';
 import { issueQuotaStrike } from '../src/services/strike.service.js';
 import * as removalRequestService from '../src/services/removalRequest.service.js';
+import * as roleAssignmentRepo from '../src/db/repositories/roleAssignment.repository.js';
+import * as strikeRepo from '../src/db/repositories/strike.repository.js';
 
 const runId = Date.now().toString(36);
 let eventTypeId;
@@ -381,4 +383,103 @@ test('expiration sweep clears temporary quota exemptions but preserves permanent
   assert.equal(expiredRow.quota_exempt_reason, null);
   assert.equal(Boolean(permanentRow.quota_exempt), true);
   assert.equal(permanentRow.quota_exempt_reason, 'permanent test exemption');
+});
+
+
+test('self-service leave cancellation rejects a different requester', async () => {
+  const owner = await makeUser('leave-owner');
+  const other = await makeUser('leave-other');
+  const [leaveId] = await db('leaves').insert({
+    user_id: owner.id,
+    discord_id: owner.discord_id,
+    start_at: new Date(Date.now() + 86_400_000),
+    end_at: new Date(Date.now() + 2 * 86_400_000),
+    reason: 'ownership test',
+    status: 'PENDING',
+  });
+
+  const denied = await leaveRepo.cancelAtomic(leaveId, {
+    reason: 'unauthorized attempt',
+    requesterDiscordId: other.discord_id,
+  });
+  assert.equal(denied, null);
+  const cancelled = await leaveRepo.cancelAtomic(leaveId, {
+    reason: 'owner cancellation',
+    requesterDiscordId: owner.discord_id,
+  });
+  assert.equal(cancelled.status, 'CANCELLED');
+});
+
+test('concurrent role assignment requests produce one active assignment', async () => {
+  const user = await makeUser('role-race');
+  const [roleId] = await db('roles').insert({
+    key: 'repair-role-race-' + runId,
+    name: 'Repair Role Race',
+    description: 'Concurrent assignment fixture',
+    permissions: JSON.stringify([]),
+    priority: 1,
+    quota_category: 'STAFF',
+    kind: 'CUSTOM',
+    is_permanent: false,
+    is_editable: true,
+    is_deletable: true,
+    active: true,
+    created_by: 'test',
+  });
+  const input = {
+    userId: user.id,
+    discordId: user.discord_id,
+    roleId,
+    roleKey: 'repair-role-race-' + runId,
+    assignedBy: 'test',
+  };
+  await Promise.all([
+    roleAssignmentRepo.ensureActive(input),
+    roleAssignmentRepo.ensureActive(input),
+  ]);
+  const rows = await db('role_assignments').where({
+    user_id: user.id,
+    role_id: roleId,
+    active: true,
+  });
+  assert.equal(rows.length, 1);
+});
+
+test('concurrent quota strike requests create one strike for a user and period', async () => {
+  const user = await makeUser('strike-race');
+  const input = {
+    userId: user.id,
+    discordId: user.discord_id,
+    quotaPeriodKey: '2099-W40',
+    reason: 'concurrent quota strike test',
+    issuedBy: 'test',
+  };
+  const outcomes = await Promise.all([
+    strikeRepo.ensureQuotaStrike(input),
+    strikeRepo.ensureQuotaStrike(input),
+  ]);
+  assert.equal(outcomes.filter((item) => item.created).length, 1);
+  const rows = await db('strikes').where({
+    user_id: user.id,
+    type: 'QUOTA_MISSED',
+    quota_period_key: input.quotaPeriodKey,
+  });
+  assert.equal(rows.length, 1);
+});
+
+test('retrying a closed quota period repairs a missing successor period', async () => {
+  const periodKey = '2099-W40';
+  const [periodId] = await db('quota_periods').insert({
+    period_key: periodKey,
+    start_at: new Date('2099-09-28T00:00:00.000Z'),
+    end_at: new Date('2099-10-05T00:00:00.000Z'),
+    status: 'CLOSED',
+    closed_at: new Date('2099-10-05T00:00:00.000Z'),
+  });
+  const result = await evaluatePeriod(periodKey);
+  assert.equal(result.status, 'ALREADY_CLOSED');
+  const successor = await db('quota_periods').where({ period_key: '2099-W41' }).first();
+  assert.ok(successor, 'successor period should be created on retry');
+  assert.equal(successor.status, 'OPEN');
+  assert.ok(periodId);
 });
