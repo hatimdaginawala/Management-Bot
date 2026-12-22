@@ -252,7 +252,7 @@ test('quota recovery is committed atomically with its result marker', async () =
     category: 'STAFF',
   }).first();
 
-  assert.equal(result.status, 'CLOSED');
+  assert.equal(result.status, 'EVALUATED');
   assert.equal(result.recoveriesApplied, 1);
   assert.equal(savedStrike.status, 'RECOVERED');
   assert.equal(Boolean(savedResult.recovery_applied), true);
