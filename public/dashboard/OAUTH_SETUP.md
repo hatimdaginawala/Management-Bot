@@ -43,7 +43,7 @@ The implementation requests the `identify` and `guilds.members.read` scopes. Gui
 
 Users must be present in the configured Discord guild and have an ACTIVE linked record in the management database. Permissions are resolved from existing active database role assignments. The frontend never chooses the Discord ID for personal data; the backend derives it from the signed session.
 
-The session is a signed, HttpOnly, SameSite=Lax cookie with a seven-day expiry. It is not stored in localStorage or exposed to JavaScript. HTTPS is required for secure cookies in production. The existing API-key middleware remains in place for the bot's existing API routes; dashboard routes use Discord session authentication.
+The session is an opaque, HttpOnly, SameSite=Lax cookie with a seven-day expiry. Its SHA-256 token hash and identity snapshot are stored server-side in the `dashboard_sessions` MySQL table; the raw token is not stored in the database, localStorage or exposed to JavaScript. Logout revokes the server-side session, and the existing cleanup job deletes expired sessions. `SESSION_SECRET` signs the short-lived OAuth state cookie. HTTPS is required for secure cookies in production. The existing API-key middleware remains in place for the bot's existing API routes; dashboard routes use Discord session authentication.
 
 ## Deployment
 
