@@ -17,7 +17,7 @@ function parsePermissions(value) {
 }
 
 try {
-  const [permissions, roles, assignmentCounts, assignmentTotals, unassigned] = await Promise.all([
+  const [permissions, roles, assignmentCounts, assignmentTotals, activeUsers, activeAssignments] = await Promise.all([
     db('permissions')
       .select('key', 'label', 'description', 'category', 'is_wildcard')
       .orderBy([{ column: 'category' }, { column: 'key' }]),
@@ -35,19 +35,12 @@ try {
       .where({ active: true })
       .count({ active_assignments: '*' })
       .first(),
-    db('users as u')
-      .where('u.status', 'ACTIVE')
-      .whereNotExists(function () {
-        this.select(db.raw('1'))
-          .from('role_assignments as ra')
-          .whereRaw('ra.user_id = u.id')
-          .andWhere('ra.active', true);
-      })
-      .count({ active_users_without_roles: '*' })
-      .first(),
+    db('users').where({ status: 'ACTIVE' }).select('id'),
+    db('role_assignments').where({ active: true }).select('user_id', 'role_id', 'role_key'),
   ]);
 
   const catalogKeys = new Set(permissions.map((permission) => permission.key));
+  const roleById = new Map(roles.map((role) => [Number(role.id), role]));
   const roleReport = roles.map((role) => {
     const assigned = assignmentCounts.find((item) => Number(item.role_id) === Number(role.id));
     const configured = parsePermissions(role.permissions);
@@ -67,7 +60,45 @@ try {
       unknownPermissionReferences: configured.filter((key) =>
         key !== '*' && !key.endsWith('.*') && !catalogKeys.has(key)
       ),
+      unmatchedWildcardReferences: configured.filter((key) =>
+        key.endsWith('.*') && !permissions.some((permission) => permission.key.startsWith(key.slice(0, -1)))
+      ),
       activeAssignments: Number(assigned?.active_assignments ?? 0),
+    };
+  });
+
+  const assignmentsByUser = new Map();
+  for (const assignment of activeAssignments) {
+    const userId = Number(assignment.user_id);
+    const role = roleById.get(Number(assignment.role_id));
+    if (!assignmentsByUser.has(userId)) assignmentsByUser.set(userId, []);
+    if (role) assignmentsByUser.get(userId).push(role);
+  }
+
+  const effectivePermissionMatrix = activeUsers.map((user) => {
+    const assignedRoles = assignmentsByUser.get(Number(user.id)) ?? [];
+    const effective = new Set();
+    for (const role of assignedRoles) {
+      const configured = parsePermissions(role.permissions);
+      if (Boolean(role.is_permanent) || configured.includes('*')) {
+        for (const permission of catalogKeys) effective.add(permission);
+        continue;
+      }
+      for (const key of configured) {
+        if (key.endsWith('.*')) {
+          const prefix = key.slice(0, -1);
+          for (const permission of catalogKeys) {
+            if (permission.startsWith(prefix)) effective.add(permission);
+          }
+        } else if (catalogKeys.has(key)) {
+          effective.add(key);
+        }
+      }
+    }
+    return {
+      userId: Number(user.id),
+      roleKeys: assignedRoles.map((role) => role.key).sort(),
+      effectivePermissions: Array.from(effective).sort(),
     };
   });
 
@@ -78,13 +109,15 @@ try {
       permissionCount: permissions.length,
       roleCount: roles.length,
       activeRoleAssignmentCount: Number(assignmentTotals?.active_assignments ?? 0),
-      activeUsersWithoutRoles: Number(unassigned?.active_users_without_roles ?? 0),
+      activeUsersWithoutRoles: effectivePermissionMatrix.filter((entry) => entry.roleKeys.length === 0).length,
+      activeUserPermissionMatrixRows: effectivePermissionMatrix.length,
     },
     permissionCatalog: permissions.map((permission) => ({
       ...permission,
       is_wildcard: Boolean(permission.is_wildcard),
     })),
     roles: roleReport,
+    effectivePermissionMatrix,
     activeAssignmentsByRole: assignmentCounts.map((item) => ({
       roleKey: item.role_key,
       activeAssignments: Number(item.active_assignments),
