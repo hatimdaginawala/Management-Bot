@@ -27,7 +27,7 @@ export async function createFromThreshold(user, { strikeCount, strikeThreshold }
     const existing = await removalRepo.findPendingForUser(user.id, trx);
     if (existing) return { created: false, request: existing };
 
-    return removalRepo.ensurePending({
+    const ensured = await removalRepo.ensurePending({
       userId: user.id,
       discordId: user.discord_id,
       reason: 'THRESHOLD',
@@ -37,6 +37,7 @@ export async function createFromThreshold(user, { strikeCount, strikeThreshold }
         'Automatic removal request: reached ' + strikeCount +
         ' active strikes (threshold ' + strikeThreshold + ').',
     }, trx);
+    return { created: ensured.created, request: ensured.row };
   });
 
   if (result.created) {
