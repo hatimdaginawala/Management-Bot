@@ -158,3 +158,7 @@ footer{display:flex;align-items:center;gap:20px;padding:35px 0 25px;color:#9b898
 @media(max-width:600px){.sidebar{transform:translateX(-100%);transition:transform .22s ease;width:270px}.sidebar.open{transform:translateX(0)}.main{margin-left:0;padding:0 14px}.menu-btn{display:block}.topbar{gap:10px}.top-actions .updated,.top-actions #printBtn{display:none}.top-actions{gap:6px}.top-actions .btn{padding:9px 10px}.hero{padding:23px 20px;min-height:205px}.hero h2{font-size:35px}.hero-meta{right:18px;bottom:18px}.hero-meta span,.hero-meta strong{font-size:7px}.hero-mark{right:-45px}.toolbar{flex-wrap:wrap}.toolbar-spacer{display:none}.status-pill{margin-left:auto}.kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.kpi{padding:15px 13px;min-height:130px}.kpi>strong{font-size:32px}.section-heading{align-items:flex-start;gap:10px}.section-note{text-align:right}.rank-bars{grid-template-columns:repeat(2,minmax(0,1fr))}footer{flex-wrap:wrap;gap:10px}}
 @media(max-width:380px){.kpi-grid{grid-template-columns:1fr}.topbar h1{font-size:20px}.updated{display:none}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+
+/* Restore the SPA page visibility contract used by app.js navigation. */
+.page-hidden{display:none!important}
