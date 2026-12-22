@@ -200,7 +200,15 @@ export async function removeManualAttendance(actorDiscordId, {
     removedBy: actorDiscordId,
     reason: reason.trim(),
   });
-  if (!removed) {\n    const current = await attendanceRepo.list({ userDiscordId, eventId: event.id, includeInactive: true, pageSize: 1 });\n    return current.items[0] ?? existing;\n  }
+  if (!removed) {
+    const current = await attendanceRepo.list({
+      userDiscordId,
+      eventId: event.id,
+      includeInactive: true,
+      pageSize: 1,
+    });
+    return current.items[0] ?? existing;
+  }
 
   await audit({
     actorId: actorDiscordId,
@@ -234,21 +242,3 @@ export async function countAttendanceForEvent(eventId) {
   return attendanceRepo.countActiveForEvent(eventId);
 }
 
-// ============================================================
-//  Internal helpers
-// ============================================================
-
-function isoWeekParts(date) {
-  const d = new Date(Date.UTC(
-    date.getUTCFullYear(),
-    date.getUTCMonth(),
-    date.getUTCDate()
-  ));
-  const dayNum = d.getUTCDay() || 7;
-  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
-
-  const year = d.getUTCFullYear();
-  const yearStart = new Date(Date.UTC(year, 0, 1));
-  const week = Math.ceil(((d - yearStart) / 86_400_000 + 1) / 7);
-  return { year, week };
-}
