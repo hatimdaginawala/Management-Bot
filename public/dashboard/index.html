@@ -143,7 +143,7 @@
           </form>
           <p class="section-note" id="noticeCreateStatus" role="status"></p>
         </article>
-        <article class="panel" style="margin-top:13px">
+        <article class="panel" id="noticeListPanel" style="margin-top:13px">
           <div class="panel-head"><div><h3>Notice register</h3><p>Active, expired and cancelled notices</p></div><button class="btn btn-quiet btn-small" id="noticesReload">↻ Reload</button></div>
           <div class="directory-toolbar"><select id="noticeStatusFilter"><option value="ACTIVE">Active</option><option value="ANY">All statuses</option><option value="EXPIRED">Expired</option><option value="CANCELLED">Cancelled</option></select><input id="noticeDiscordFilter" type="search" placeholder="Filter by Discord ID"><select id="noticeTypeFilter"><option value="">All types</option><option value="INACTIVITY">Inactivity</option><option value="WARNING">Warning</option><option value="ADMINISTRATIVE">Administrative</option><option value="OTHER">Other</option></select></div>
           <div class="table-wrap"><table><thead><tr><th>MEMBER</th><th>TYPE</th><th>REASON</th><th>START</th><th>END</th><th>QUOTA EXEMPT</th><th>STATUS</th><th>ACTION</th></tr></thead><tbody id="noticeRows"><tr><td colspan="8" class="empty-cell">No notices loaded.</td></tr></tbody></table></div>
@@ -157,7 +157,7 @@
           <form id="strikeIssueForm" class="directory-toolbar"><input id="strikeTarget" type="text" placeholder="Target Discord ID" required><input id="strikeReason" type="text" minlength="3" maxlength="500" placeholder="Reason for strike" required><button class="btn btn-primary btn-small" type="submit">Issue strike</button></form>
           <p class="section-note" id="strikeIssueStatus" role="status"></p>
         </article>
-        <article class="panel" style="margin-top:13px">
+        <article class="panel" id="strikeLookupPanel" style="margin-top:13px">
           <div class="panel-head"><div><h3>Member strike lookup</h3><p>Enter a Discord ID to inspect active strikes and history.</p></div></div>
           <div class="directory-toolbar"><input id="strikeDiscordFilter" type="search" placeholder="Member Discord ID"><button class="btn btn-quiet btn-small" id="strikeLookupBtn">Look up</button></div>
           <div class="section-heading"><h3>Active strikes</h3></div>
