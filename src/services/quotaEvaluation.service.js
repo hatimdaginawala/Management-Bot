@@ -212,6 +212,9 @@ async function evaluateOneUser({
   }
 
   if (status === 'MET') {
+    if (!created && result.recovery_applied) {
+      return { strikeIssued: false, recoveriesApplied: 0 };
+    }
     const threshold = policy.recoveryMultiplier * policy.amount;
     const recoveries = threshold > 0 ? Math.floor(actual / threshold) : 0;
 
