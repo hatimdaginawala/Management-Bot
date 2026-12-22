@@ -12,6 +12,8 @@ import { issueQuotaStrike } from '../src/services/strike.service.js';
 import * as removalRequestService from '../src/services/removalRequest.service.js';
 import * as roleAssignmentRepo from '../src/db/repositories/roleAssignment.repository.js';
 import * as strikeRepo from '../src/db/repositories/strike.repository.js';
+import * as notificationOutboxRepo from '../src/db/repositories/notificationOutbox.repository.js';
+import { processNotificationOutbox } from '../src/services/notificationOutbox.service.js';
 
 const runId = Date.now().toString(36);
 let eventTypeId;
@@ -156,6 +158,9 @@ test('concurrent leave expiry claims each due leave only once', async () => {
   assert.equal(claimed.length, 1);
   const saved = await db('leaves').where({ id: leaveId }).first();
   assert.equal(saved.status, 'EXPIRED');
+  const notice = await db('notification_outbox').where({ dedupe_key: 'leave-expired:' + leaveId }).first();
+  assert.ok(notice, 'leave expiry notification intent should be committed with expiry');
+  assert.equal(notice.status, 'PENDING');
 });
 
 test('quota dry-run calculates results without writing quota results, strikes or closing the period', async () => {
@@ -506,4 +511,40 @@ test('a stale quota worker cannot release a lock acquired by a newer worker', as
   assert.equal(stillOwned.status, 'CLOSING');
   assert.equal(stillOwned.closing_token, second.closingToken);
   assert.equal(await quotaPeriodService.releaseClosingLock(periodKey, second.closingToken), true);
+});
+
+
+test('notification outbox retries failed Discord delivery and marks successful delivery', async () => {
+  const suffix = 'outbox-' + runId;
+  await db.transaction(async (trx) => {
+    await notificationOutboxRepo.enqueue(trx, {
+      dedupeKey: suffix,
+      recipientDiscordId: 'discord-test-user',
+      notificationType: 'DM',
+      payload: { title: 'Outbox test', description: 'Delivery test' },
+    });
+  });
+
+  const failedClient = {
+    users: {
+      fetch: async () => ({ send: async () => { throw new Error('temporary Discord failure'); } }),
+    },
+  };
+  const first = await processNotificationOutbox(failedClient);
+  assert.equal(first.failed, 1);
+  let row = await db('notification_outbox').where({ dedupe_key: suffix }).first();
+  assert.equal(row.status, 'PENDING');
+  assert.equal(row.attempts, 1);
+
+  await db('notification_outbox').where({ dedupe_key: suffix }).update({ next_attempt_at: new Date(Date.now() - 1000) });
+  const workingClient = {
+    users: {
+      fetch: async () => ({ send: async () => true }),
+    },
+  };
+  const second = await processNotificationOutbox(workingClient);
+  assert.equal(second.sent, 1);
+  row = await db('notification_outbox').where({ dedupe_key: suffix }).first();
+  assert.equal(row.status, 'SENT');
+  assert.ok(row.sent_at);
 });
