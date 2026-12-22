@@ -14,6 +14,7 @@ import {
   openNextPeriod,
   releaseClosingLock,
   reopenStaleClosingLock,
+  ownsClosingLock,
 } from './quotaPeriod.service.js';
 import { audit } from '../utils/audit.js';
 import logger from '../config/logger.js';
@@ -101,6 +102,9 @@ export async function evaluatePeriod(periodKey, {
 
     for (const user of eligibleUsers) {
       try {
+        if (!dryRun && !(await ownsClosingLock(periodKey, locked.closingToken))) {
+          throw new Error('Quota evaluation lock ownership was lost; stale worker fenced.');
+        }
         const result = await evaluateOneUser({
           user,
           period: locked,
