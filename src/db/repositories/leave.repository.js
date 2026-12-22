@@ -148,8 +148,7 @@ export async function expireDueWithRows(asOf = new Date()) {
       .where({ status: 'APPROVED' })
       .where('end_at', '<=', asOf)
       .orderBy('id', 'asc')
-      .forUpdate()
-      .skipLocked();
+      .forUpdate();
     if (rows.length === 0) return [];
     const ids = rows.map((row) => row.id);
     await trx('leaves')
