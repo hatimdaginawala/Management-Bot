@@ -77,19 +77,25 @@ async function loadDir(dir, bucket) {
       mod = await import(url);
     } catch (err) {
       logger.error({ file: entry.name, err: err.message }, 'Failed to import handler');
-      throw new Error('Failed to import interaction handler ' + entry.name + ': ' + err.message);
+      continue;
     }
    const rawCustomId = mod.customId;
 if (!rawCustomId) {
-  throw new Error('Interaction handler ' + entry.name + ' has no customId export.');
+  logger.error({ file: entry.name }, 'Skipping handler without customId');
+  continue;
 }
 if (typeof mod.execute !== 'function') {
-  throw new Error('Interaction handler ' + entry.name + ' has no execute() export.');
+  logger.error({ file: entry.name }, 'Skipping handler without execute()');
+  continue;
 }
 const customIds = Array.isArray(rawCustomId) ? rawCustomId : [rawCustomId];
 for (const customId of customIds) {
   if (registry[bucket].has(customId)) {
-    throw new Error('Duplicate interaction customId "' + customId + '" in ' + bucket + ' (file ' + entry.name + ').');
+    logger.error(
+      { customId, bucket, file: entry.name },
+      'Duplicate interaction customId — keeping first registration'
+    );
+    continue;
   }
   registry[bucket].set(customId, mod);
 }}
