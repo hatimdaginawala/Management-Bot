@@ -225,3 +225,55 @@ The current focused MySQL suite passes, but it does not test the following criti
 10. Add the missing concurrency, authorization, and failure-injection tests.
 
 **Final assessment:** PR #1 is an improvement over the baseline, but it is not yet safe to merge as a complete repair. Resolve the P1 findings and add the corresponding regression tests first.
+
+
+---
+
+## Follow-up remediation log — 22 December 2026
+
+This section records the work performed after the second audit. It supplements the original repair work already present on `repair/attendance`; it does not replace the findings above.
+
+### Remediations implemented
+
+| Finding | Change carried out |
+|---|---|
+| Leave/removal identifier collision | Removed cross-table type inference from `leaveDecision`. `leave:*` now handles temporary leave only; permanent removal uses the separate `removal:*` handler namespace. |
+| Self-service cancellation ownership | Added the requester Discord ID to the atomic cancellation predicate. The service also returns a not-found response when the selected leave belongs to another user. |
+| Closed quota period with missing successor | A retry against a CLOSED period now calls `openNextPeriod` to reconcile the successor before returning ALREADY_CLOSED. |
+| Quota stale-lock ownership | Added a nullable `closing_token` column, generated UUID tokens for lock acquisition, and token-required finalize/release operations. Stale workers check token ownership before processing each user and cannot release or finalize a newer worker's lock. |
+| Duplicate event approval DM | Removed the second host DM from the button handler. The event service remains the single notification owner. |
+| Co-host DM failure | The co-host embed is now built before delivery; co-host send failures are logged with event and co-host identifiers rather than swallowed. |
+| Lost leave expiry/removal notifications | Added a durable `notification_outbox` table and retry processor. Leave-expiry intents are written in the same transaction as expiry. Removal DM and channel intents are written in the same transaction as removal application. Failed delivery is retried with exponential backoff, up to ten attempts; stale PROCESSING claims are recovered. |
+| Quota strike idempotency race | Quota strike check-and-insert is serialized by locking the owning user row inside a transaction. |
+| Role assignment race | Role assignment creation/reactivation is serialized by locking the owning user row inside a transaction. |
+| Ignored voluntary effective date | Voluntary departure dates are validated, persisted in `removal_effective_at`, and used as the default effective date during approval unless the reviewer supplies another date. |
+| Weak event proof URL validation | Create and update now share absolute URL validation; only HTTP/HTTPS with a hostname and without embedded credentials is accepted. |
+| Unbounded leave expiry batch | Leave expiry now processes at most 500 records per transaction. |
+
+### Regression coverage added
+
+The MySQL integration suite now includes checks for:
+- Cross-user leave cancellation denial and owner cancellation success.
+- Concurrent role assignment resulting in one active assignment.
+- Concurrent quota strike creation resulting in one strike per user/period.
+- Recovery of a missing successor period after a closed period is retried.
+- A stale quota worker being unable to release a newer worker's lock.
+- Notification outbox retry after a simulated Discord delivery failure, followed by successful delivery.
+- Atomic persistence of leave-expiry and removal notification intents.
+- Voluntary effective-date persistence and past-date rejection.
+- Rejection of malformed, unsupported-scheme, and credential-bearing proof URLs.
+
+### Verification status and boundaries
+
+The latest branch head at the time of this report update is `bb72e2adcccd3bedbcd004a972f789ebbb22deb9`. GitHub Actions runs have been triggered for the follow-up commits; their final result must be checked before merge. The previous passing eight-test run predates these changes and is not evidence that this follow-up is verified.
+
+The outbox provides durable **at-least-once** delivery. As with any external Discord send, if Discord accepts a message but the database acknowledgement fails, a retry can produce a duplicate. The outbox prevents permanent loss after ordinary transient failures but cannot provide exactly-once delivery across Discord and MySQL.
+
+No production database or deployment was touched. MySQL connection configuration remains unchanged. The branch remains isolated from `main`.
+
+### Policy questions intentionally not changed
+
+- Approval currently suspends a member immediately even if the removal effective date is in the future. Whether suspension should instead occur only on the effective date is a business-policy decision, not safe to infer from the code.
+- Any approved leave overlapping a quota period currently exempts that user for the full period. Partial-period proration versus full-period exemption requires confirmation of the intended quota policy.
+
+**Merge status:** keep PR #1 in draft and do not merge until the latest CI run is green and the final diff has been reviewed.
