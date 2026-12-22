@@ -89,6 +89,19 @@
       </section>
       <section class="section-block" id="eventManagement" style="display:none">
         <div class="section-heading"><div><div class="eyebrow">EVENT OPERATIONS</div><h2>Event management</h2></div><span class="section-note">Review submissions, inspect evidence and manage event decisions</span></div>
+        <div class="event-create-toolbar"><div><strong>Submit a new event</strong><p>Create an event record under your signed-in Discord account.</p></div><button type="button" class="btn btn-primary" id="eventCreateToggle">＋ Create event</button></div>
+        <article class="panel event-create-panel" id="eventCreatePanel" hidden>
+          <div class="event-detail-header"><div><div class="eyebrow">NEW SUBMISSION</div><h3>Event details</h3><p>Your account is automatically recorded as the host.</p></div><button type="button" class="btn btn-quiet btn-small" id="eventCreateClose">Close ×</button></div>
+          <form id="eventCreateForm" class="event-create-form">
+            <label><span>EVENT TYPE</span><select id="eventCreateType" required><option value="">Loading event types…</option></select></label>
+            <label><span>CO-HOST <small>OPTIONAL</small></span><select id="eventCreateCohost"><option value="">No co-host</option></select></label>
+            <div class="event-cohost-search"><label><span>FIND CO-HOST</span><input id="eventCohostSearch" type="search" placeholder="Search active members by name"></label><button type="button" class="btn btn-quiet btn-small" id="eventCohostSearchBtn">Search</button></div>
+            <label class="event-create-wide"><span>ATTENDEES <small>ONE PER LINE · DISCORD ID OR @ROBLOX USERNAME</small></span><textarea id="eventCreateAttendees" rows="6" required placeholder="123456789012345678&#10;@RobloxUsername"></textarea><small class="field-help">Enter a Discord ID, or prefix a Roblox username with @. Your own host account is excluded automatically.</small></label>
+            <label class="event-create-wide"><span>PROOF / EVIDENCE URL</span><input id="eventCreateProof" type="url" required placeholder="https://…"></label>
+            <label class="event-create-wide"><span>NOTES <small>OPTIONAL · MAX 2,000 CHARACTERS</small></span><textarea id="eventCreateNotes" rows="3" maxlength="2000" placeholder="Additional event context…"></textarea></label>
+            <div class="event-create-footer"><span id="eventCreateStatus" role="status">At least one attendee and a valid proof URL are required.</span><button type="submit" class="btn btn-primary" id="eventCreateSubmit">Submit event</button></div>
+          </form>
+        </article>
         <nav class="event-workspace-tabs" aria-label="Event status views">
           <button type="button" class="event-view-tab active" data-event-status="ANY">All events</button>
           <button type="button" class="event-view-tab" data-event-status="PENDING">Pending review</button>
