@@ -195,7 +195,7 @@ export async function list({
         .select('user_id')
         .where({ status: 'APPROVED' })
         .where('start_at', '<=', now)
-        .where('end_at', '>=', now);
+        .where('end_at', '>', now);
       if (onLeave) baseQuery.whereIn('users.id', subquery);
       else baseQuery.whereNotIn('users.id', subquery);
     }
