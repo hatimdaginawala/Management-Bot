@@ -43,6 +43,10 @@ router.post('/strikes/issue', requireDashboardPermission('strikes.issue'), async
 router.post('/strikes/:id/remove', requireDashboardPermission('strikes.remove'), asyncHandler(ctrl.removeStrike));
 router.post('/strikes/:id/recover', requireDashboardPermission('strikes.manage'), asyncHandler(ctrl.recoverStrike));
 
+router.get('/roles', requireDashboardPermission('roles.view'), asyncHandler(ctrl.roles));
+router.post('/roles/assign', requireDashboardPermission('roles.assign'), asyncHandler(ctrl.assignRole));
+router.post('/roles/remove', requireDashboardPermission('roles.assign'), asyncHandler(ctrl.removeRole));
+
 router.get('/overview', requireDashboardPermission('statistics.view'), asyncHandler(ctrl.overview));
 router.get('/reports', requireDashboardPermission('reports.view'), asyncHandler(ctrl.reports));
 router.get('/audit', requireDashboardPermission('audit.view'), asyncHandler(ctrl.audit));
