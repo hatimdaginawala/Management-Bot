@@ -177,7 +177,7 @@ export async function removeAttendance(req, res) {
 
 // Leave management. Self-service requests are always bound to the signed-in user.
 export async function leaves(req, res) {
-  const result = await leaveRepo.list({
+  const result = await leaveService.listLeaves({
     status: req.query.status,
     discordId: req.query.discordId,
     page: req.query.page,
