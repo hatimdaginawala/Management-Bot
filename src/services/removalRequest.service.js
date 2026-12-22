@@ -270,7 +270,7 @@ export async function applyRemoval(requestId, { actorId = 'system' } = {}) {
     await userRepo.updateById(user.id, {
       status: 'LEFT_ROBLOX_GROUP',
       lastLeftRobloxAt: new Date(),
-    });
+    }, trx);
 
     // 2. Unassign all internal roles
     const activeAssignments = await roleAssignmentRepo.findActiveForUser(user.id, trx);
@@ -287,7 +287,6 @@ export async function applyRemoval(requestId, { actorId = 'system' } = {}) {
     await userRepo.updateById(user.id, { quotaCategory: 'NONE' }, trx);
 
     // 4. Cancel all active strikes
-    const activeStrikes = await strikeRepo.listActiveForUser(user.discord_id);
     const cancelledStrikes = await strikeRepo.cancelAllActiveForUser(user.id, {
       resolvedBy: actorId,
       reason: 'User left the group',
