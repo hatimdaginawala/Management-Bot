@@ -163,6 +163,7 @@
         </div>
         <article class="panel attendance-register-panel">
           <nav class="attendance-status-tabs" aria-label="Attendance record status">
+          <select id="attendanceStatusFilter" hidden><option value="ACTIVE">Active</option><option value="INACTIVE">Removed</option><option value="ANY">All</option></select>
             <button type="button" class="attendance-status-tab active" data-attendance-status="ACTIVE">Active records</button>
             <button type="button" class="attendance-status-tab" data-attendance-status="INACTIVE">Removed records</button>
             <button type="button" class="attendance-status-tab" data-attendance-status="ANY">All records</button>
