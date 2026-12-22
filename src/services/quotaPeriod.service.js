@@ -1,4 +1,5 @@
 import * as quotaPeriodRepo from '../db/repositories/quotaPeriod.repository.js';
+import { randomUUID } from 'node:crypto';
 import * as quotaPolicyRepo from '../db/repositories/quotaPolicy.repository.js';
 import * as quotaPeriodPolicyRepo from '../db/repositories/quotaPeriodPolicy.repository.js';
 import * as settingsRepo from '../db/repositories/settings.repository.js';
@@ -193,25 +194,27 @@ export async function listPeriods({ limit = 50 } = {}) {
 }
 
 export async function acquireClosingLock(key) {
-  const period = await quotaPeriodRepo.acquireClosingLock(key);
+  const closingToken = randomUUID();
+  const period = await quotaPeriodRepo.acquireClosingLock(key, closingToken);
   if (!period) return null;
-  return attachPolicies(period);
+  return { ...(await attachPolicies(period)), closingToken };
 }
 
 export async function reopenStaleClosingLock(key, staleBefore) {
   return quotaPeriodRepo.reopenStaleClosingLock(key, staleBefore);
 }
 
-export async function releaseClosingLock(key) {
-  return quotaPeriodRepo.releaseClosingLock(key);
+export async function releaseClosingLock(key, closingToken) {
+  if (!closingToken) return false;
+  return quotaPeriodRepo.releaseClosingLock(key, closingToken);
 }
 
-export async function finalizePeriod(key, {
+export async function finalizePeriod(key, closingToken, {
   evaluatedCount = 0,
   strikesIssuedCount = 0,
   recoveriesAppliedCount = 0,
 } = {}) {
-  const p = await quotaPeriodRepo.finalizePeriod(key, {
+  const p = await quotaPeriodRepo.finalizePeriod(key, closingToken, {
     evaluatedCount,
     strikesIssuedCount,
     recoveriesAppliedCount,
