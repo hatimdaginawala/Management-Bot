@@ -201,7 +201,10 @@ export async function endLeave(actorId, leaveId, { reason = null, client = null 
 }
 
 export async function cancelLeave(actorId, leaveId, { reason = null, client = null } = {}) {
-  const leave = await leaveRepo.cancelAtomic(leaveId, { reason });
+  const leave = await leaveRepo.cancelAtomic(leaveId, {
+    reason,
+    requesterDiscordId: actorId,
+  });
 
   if (!leave) {
     const existing = await leaveRepo.findById(leaveId);
