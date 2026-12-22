@@ -155,13 +155,27 @@
         </article>
       </section>
       <section class="section-block" id="attendanceManagement" style="display:none">
-        <div class="section-heading"><div><div class="eyebrow">PARTICIPATION RECORDS</div><h2>Attendance register</h2></div><span class="section-note">Read-only attendance ledger</span></div>
-        <article class="panel">
-          <div class="directory-toolbar">
-            <input id="attendanceSearch" type="search" placeholder="Filter by Discord ID" aria-label="Filter attendance by Discord ID">
-            <button class="btn btn-quiet btn-small" id="attendanceReload">↻ Reload</button>
+        <div class="section-heading"><div><div class="eyebrow">PARTICIPATION RECORDS</div><h2>Attendance register</h2><p class="section-intro">Search attendance history, isolate a member or event type, and review manual adjustments.</p></div><span class="section-note">ATTENDANCE LEDGER</span></div>
+        <div class="attendance-summary">
+          <div class="attendance-summary-card"><span>MATCHING RECORDS</span><strong id="attendanceResultTotal">—</strong><small>Records under current filters</small></div>
+          <div class="attendance-summary-card"><span>PAGE</span><strong id="attendancePagePosition">1 / 1</strong><small>15 records per page</small></div>
+          <div class="attendance-summary-card"><span>RECORD VIEW</span><strong id="attendanceViewLabel">Active</strong><small id="attendanceFilterCaption">Active attendance only</small></div>
+        </div>
+        <article class="panel attendance-register-panel">
+          <nav class="attendance-status-tabs" aria-label="Attendance record status">
+            <button type="button" class="attendance-status-tab active" data-attendance-status="ACTIVE">Active records</button>
+            <button type="button" class="attendance-status-tab" data-attendance-status="INACTIVE">Removed records</button>
+            <button type="button" class="attendance-status-tab" data-attendance-status="ANY">All records</button>
+          </nav>
+          <div class="attendance-filter-grid">
+            <label class="attendance-search-filter"><span>MEMBER DISCORD ID</span><input id="attendanceSearch" type="search" placeholder="Enter exact Discord ID"></label>
+            <label><span>EVENT TYPE</span><input id="attendanceEventType" type="text" placeholder="e.g. patrol"></label>
+            <label><span>FROM DATE</span><input id="attendanceFrom" type="date"></label>
+            <label><span>TO DATE</span><input id="attendanceTo" type="date"></label>
+            <div class="attendance-filter-actions"><button class="btn btn-primary btn-small" id="attendanceApplyFilters" type="button">Apply filters</button><button class="btn btn-quiet btn-small" id="attendanceClearFilters" type="button">Reset</button></div>
           </div>
-          <div class="table-wrap"><table><thead><tr><th>DATE</th><th>MEMBER DISCORD ID</th><th>EVENT</th><th>STATUS</th><th>RECORD</th></tr></thead><tbody id="attendanceRows"><tr><td colspan="5" class="empty-cell">No attendance loaded.</td></tr></tbody></table></div>
+          <div class="attendance-register-head"><div><div class="eyebrow">ATTENDANCE LEDGER</div><h3>Recorded participation</h3></div><button class="btn btn-quiet btn-small" id="attendanceReload">↻ Refresh</button></div>
+          <div class="table-wrap attendance-table-wrap"><table><thead><tr><th>EVENT DATE</th><th>MEMBER DISCORD</th><th>EVENT TYPE</th><th>RECORD STATUS</th><th>RECORD SOURCE</th><th>ADMINISTRATIVE NOTE</th></tr></thead><tbody id="attendanceRows"><tr><td colspan="6" class="empty-cell">No attendance loaded.</td></tr></tbody></table></div>
           <div class="directory-footer"><span id="attendanceCount">No records loaded</span><div><button class="btn btn-quiet btn-small" id="attendancePrev" disabled>Previous</button><button class="btn btn-quiet btn-small" id="attendanceNext" disabled>Next</button></div></div>
         </article>
       </section>
