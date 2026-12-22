@@ -38,6 +38,11 @@ async function attachPolicies(period) {
   const policies = await quotaPeriodPolicyRepo.listByPeriod(period.id);
   return {
     ...period,
+    // Preserve the SQL column names while exposing the camelCase service
+    // contract consumed by jobs and quota result/strike services.
+    periodKey: period.period_key,
+    startAt: period.start_at,
+    endAt: period.end_at,
     policies: policies.map((p) => ({
       policyId: p.policy_id,
       category: p.category,
