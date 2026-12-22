@@ -43,3 +43,7 @@ The selected period and date are passed to the corresponding statistics endpoint
 ## Security notes
 
 The API key is a privileged bearer secret. Do not deploy the dashboard on a public, untrusted origin or share an authenticated browser session. For a public-facing deployment, put the dashboard behind an authenticated server-side session/proxy rather than exposing a shared API key to browsers.
+
+## Discord login
+
+The dashboard now uses Discord OAuth2 instead of asking the browser for an API key or API base URL. See [OAUTH_SETUP.md](./OAUTH_SETUP.md) for the Discord Developer Portal redirect URI and server environment configuration. Sessions are stored server-side in MySQL and expire after seven days.
