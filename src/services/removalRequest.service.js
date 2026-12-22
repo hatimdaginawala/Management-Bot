@@ -268,7 +268,7 @@ export async function applyRemoval(requestId, { actorId = 'system' } = {}) {
     if (!request) return { applied: false };
 
     const user = await userRepo.findById(request.user_id);
-    if (!user) return { applied: false, missingUser: true };
+    if (!user) throw new NotFoundError('User', { id: String(request.user_id) });
 
     // 1. Status → LEFT_ROBLOX_GROUP
     await userRepo.updateById(user.id, {
