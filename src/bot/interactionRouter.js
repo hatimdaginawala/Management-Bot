@@ -36,12 +36,20 @@ let loaded = false;
 
 export async function loadInteractionHandlers() {
   if (loaded) return;
-  await Promise.all([
-    loadDir(BUTTONS_DIR, 'buttons'),
-    loadDir(MODALS_DIR, 'modals'),
-    loadDir(SELECTS_DIR, 'selects'),
-  ]);
-  loaded = true;
+  try {
+    await Promise.all([
+      loadDir(BUTTONS_DIR, 'buttons'),
+      loadDir(MODALS_DIR, 'modals'),
+      loadDir(SELECTS_DIR, 'selects'),
+    ]);
+    loaded = true;
+  } catch (err) {
+    registry.buttons.clear();
+    registry.modals.clear();
+    registry.selects.clear();
+    loaded = false;
+    throw err;
+  }
   logger.info(
     {
       buttons: registry.buttons.size,
@@ -56,8 +64,9 @@ async function loadDir(dir, bucket) {
   let entries;
   try {
     entries = await readdir(dir, { withFileTypes: true });
-  } catch {
-    return; // folder may not exist yet
+  } catch (err) {
+    if (err.code === 'ENOENT') return; // optional folder
+    throw err;
   }
 
   for (const entry of entries) {
@@ -68,25 +77,19 @@ async function loadDir(dir, bucket) {
       mod = await import(url);
     } catch (err) {
       logger.error({ file: entry.name, err: err.message }, 'Failed to import handler');
-      continue;
+      throw new Error('Failed to import interaction handler ' + entry.name + ': ' + err.message);
     }
    const rawCustomId = mod.customId;
 if (!rawCustomId) {
-  logger.warn({ file: entry.name }, 'Skipping handler without customId');
-  continue;
+  throw new Error('Interaction handler ' + entry.name + ' has no customId export.');
 }
 if (typeof mod.execute !== 'function') {
-  logger.warn({ file: entry.name }, 'Skipping handler without execute()');
-  continue;
+  throw new Error('Interaction handler ' + entry.name + ' has no execute() export.');
 }
 const customIds = Array.isArray(rawCustomId) ? rawCustomId : [rawCustomId];
 for (const customId of customIds) {
   if (registry[bucket].has(customId)) {
-    logger.warn(
-      { customId, bucket, file: entry.name },
-      'Duplicate customId — keeping first registration'
-    );
-    continue;
+    throw new Error('Duplicate interaction customId "' + customId + '" in ' + bucket + ' (file ' + entry.name + ').');
   }
   registry[bucket].set(customId, mod);
 }}
