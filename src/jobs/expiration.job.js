@@ -1,4 +1,3 @@
-import * as leaveService from '../services/leave.service.js';
 import * as leaveRepo from '../db/repositories/leave.repository.js';
 import * as noticeService from '../services/notice.service.js';
 import * as verificationRepo from '../db/repositories/verification.repository.js';
