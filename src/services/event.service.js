@@ -300,43 +300,53 @@ export async function createEvent(actorDiscordId, payload) {
 // ============================================================
 
 export async function approveEvent(actorDiscordId, eventId, { client = null } = {}) {
-  const event = await eventRepo.approveAtomic(eventId, { approvedBy: actorDiscordId });
+  const result = await db.transaction(async (trx) => {
+    const event = await eventRepo.approveAtomic(
+      eventId,
+      { approvedBy: actorDiscordId },
+      trx
+    );
 
-  if (!event) {
-    const existing = await eventRepo.findById(eventId);
-    if (!existing) throw new NotFoundError('Event', { id: String(eventId) });
-    if (existing.status === 'APPROVED') {
-      const attendees = await eventAttendeeRepo.listByEvent(existing.id);
-      return {
-        event: { ...existing, attendeeEntries: attendees.map(toAttendeeEntryShape) },
-        alreadyApproved: true,
-      };
+    if (!event) {
+      const existing = await trx('events').where({ id: eventId }).first();
+      if (!existing) throw new NotFoundError('Event', { id: String(eventId) });
+      if (existing.status === 'APPROVED') {
+        const attendees = await eventAttendeeRepo.listByEvent(existing.id);
+        return {
+          event: { ...existing, attendeeEntries: attendees.map(toAttendeeEntryShape) },
+          alreadyApproved: true,
+        };
+      }
+      throw new ConflictError('Cannot approve event with status ' + existing.status + '.');
     }
-    throw new ConflictError('Cannot approve event with status ' + existing.status + '.');
-  }
 
-  const attendees = await eventAttendeeRepo.listByEvent(event.id);
-  await writeAttendanceForEvent(event, attendees, db);
+    const attendees = await eventAttendeeRepo.listByEvent(event.id);
+    await writeAttendanceForEvent(event, attendees, trx);
+    return {
+      event: { ...event, attendeeEntries: attendees.map(toAttendeeEntryShape) },
+      alreadyApproved: false,
+    };
+  });
+
+  if (result.alreadyApproved) return result;
 
   await audit({
     actorId: actorDiscordId,
     action: 'event.approved',
     category: 'EVENT',
     targetType: 'Event',
-    targetId: event.id,
+    targetId: result.event.id,
     after: { status: 'APPROVED' },
   });
 
-  const enriched = { ...event, attendeeEntries: attendees.map(toAttendeeEntryShape) };
-
-  await notifyHost(client, enriched, {
+  await notifyHost(client, result.event, {
     title: 'Event Approved',
     color: COLORS.SUCCESS,
     actorId: actorDiscordId,
     extraLine: 'Your event has been approved. Attendance has been credited.',
   });
 
-  return { event: enriched, alreadyApproved: false };
+  return result;
 }
 
 // ============================================================
