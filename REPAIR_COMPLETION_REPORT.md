@@ -223,3 +223,11 @@ Required private environment variables:
 `DISCORD_OAUTH_CLIENT_ID` (or existing `DISCORD_CLIENT_ID`), `DISCORD_OAUTH_CLIENT_SECRET`, `DISCORD_OAUTH_REDIRECT_URI`, and `SESSION_SECRET`. Local redirect URI: `http://localhost:3000/auth/discord/callback`.
 
 The new OAuth/session migration and dashboard code require a fresh CI run and local end-to-end testing with real Discord application credentials. No OAuth credentials have been added to the repository, no production database has been accessed, and no deployment has been performed.
+
+
+### OAuth/dashboard verification update
+
+- GitHub Actions run `51143619490` completed successfully on commit `b1e33da40c31b9a764fc6f0b2c84b3cb686891dd`: dependency installation, JavaScript syntax checks, all migrations on isolated MySQL 8.4, and focused MySQL integration tests passed.
+- GitHub Actions run `51143694366` completed successfully on commit `f09c2f9f0d05234a71a78b619d5845e15911af2b`, including the final server-side security-header/CSP changes.
+- The subsequent dashboard-only HTML/JavaScript presentation changes were syntax-checked; dashboard JavaScript parsed successfully.
+- A real OAuth round trip and browser/database end-to-end login test remain pending until the operator configures the Discord Client Secret, redirect URI and SESSION_SECRET in the local `.env`. No secrets were supplied or committed.
