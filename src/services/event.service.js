@@ -121,8 +121,8 @@ async function resolveCohost(rawCohost, hostDiscordId) {
 //  Cooldown check
 // ============================================================
 
-async function checkCooldown(hostDiscordId, cooldownMs) {
-  const last = await eventRepo.findLatestByHost(hostDiscordId);
+async function checkCooldown(hostDiscordId, cooldownMs, trx = db) {
+  const last = await eventRepo.findLatestByHost(hostDiscordId, trx);
   if (!last) return { allowed: true, retryAt: null };
 
   const lastAnchor = new Date(last.cooldown_anchor).getTime();
@@ -212,12 +212,6 @@ export async function createEvent(actorDiscordId, payload) {
   const { approvalRequired, cooldownMinutes } = await getEventSettings();
   const cooldownMs = cooldownMinutes * 60 * 1000;
 
-  const { allowed, retryAt } = await checkCooldown(actorDiscordId, cooldownMs);
-  if (!allowed) {
-    const secs = Math.ceil((retryAt.getTime() - Date.now()) / 1000);
-    throw new ConflictError('Please wait ' + secs + 's before logging another event.');
-  }
-
   const host = await userRepo.findByDiscordId(actorDiscordId);
   const cohost = await resolveCohost(rawCohost, actorDiscordId);
 
@@ -233,6 +227,14 @@ export async function createEvent(actorDiscordId, payload) {
   const status = approvalRequired ? 'PENDING' : 'APPROVED';
 
   const result = await db.transaction(async (trx) => {
+    // Lock the latest host event and evaluate cooldown inside the same
+    // transaction as insertion, preventing parallel submissions bypassing it.
+    const { allowed, retryAt } = await checkCooldown(actorDiscordId, cooldownMs, trx);
+    if (!allowed) {
+      const secs = Math.ceil((retryAt.getTime() - Date.now()) / 1000);
+      throw new ConflictError('Please wait ' + secs + 's before logging another event.');
+    }
+
     const created = await eventRepo.create({
       hostUserId: host?.id ?? null,
       hostDiscordId: actorDiscordId,
@@ -328,7 +330,7 @@ export async function approveEvent(actorDiscordId, eventId, { client = null } = 
     };
   });
 
-  if (result.alreadyApproved) return result;
+  if (result.alreadyApproved) return result.event;
 
   await audit({
     actorId: actorDiscordId,
