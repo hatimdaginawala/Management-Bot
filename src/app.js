@@ -15,16 +15,30 @@ export function createApp() {
 
   app.set('trust proxy', 1);
 
-  const __dirname = path.dirname(fileURLToPath(import.meta.url));
-  app.use('/dashboard', express.static(path.resolve(__dirname, '../public/dashboard'), { index: 'index.html' }));
-
-  app.use(helmet());
+  app.use(helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'", 'https://cdn.jsdelivr.net'],
+        styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+        fontSrc: ["'self'", 'https://fonts.gstatic.com'],
+        imgSrc: ["'self'", 'data:'],
+        connectSrc: ["'self'"],
+        objectSrc: ["'none'"],
+        baseUri: ["'self'"],
+        frameAncestors: ["'none'"],
+      },
+    },
+  }));
   app.use(
     cors( {
       origin: true,
       credentials: true,
     })
   );
+
+  const __dirname = path.dirname(fileURLToPath(import.meta.url));
+  app.use('/dashboard', express.static(path.resolve(__dirname, '../public/dashboard'), { index: 'index.html' }));
 
   app.use(express.json({ limit: '1mb' }));
   app.use(express.urlencoded({ extended: true, limit: '1mb' }));
