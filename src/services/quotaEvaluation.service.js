@@ -208,6 +208,15 @@ async function evaluateOneUser({
     exemptReason,
   });
 
+  // Once a result row exists, its evaluation inputs are immutable. A retry
+  // resumes incomplete side effects from that snapshot instead of recalculating
+  // attendance after later events have arrived.
+  if (!created) {
+    status = result.status;
+    actual = Number(result.actual_amount);
+    exemptReason = result.exempt_reason;
+  }
+
   if (!created && status === 'EXEMPT') {
     return { strikeIssued: false, recoveriesApplied: 0 };
   }
