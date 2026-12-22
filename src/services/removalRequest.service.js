@@ -3,6 +3,7 @@ import * as userRepo from '../db/repositories/user.repository.js';
 import * as roleAssignmentRepo from '../db/repositories/roleAssignment.repository.js';
 import * as strikeRepo from '../db/repositories/strike.repository.js';
 import * as settingsRepo from '../db/repositories/settings.repository.js';
+import * as notificationOutboxRepo from '../db/repositories/notificationOutbox.repository.js';
 import { audit } from '../utils/audit.js';
 import {
   ValidationError,
@@ -274,7 +275,12 @@ export async function findDueRemovals(asOf = new Date()) {
   return removalRepo.findDueForApplication(asOf);
 }
 
-export async function applyRemoval(requestId, { actorId = 'system' } = {}) {
+export async function applyRemoval(requestId, {
+  actorId = 'system',
+  dmEnabled = true,
+  pingEnabled = false,
+  notificationChannelId = null,
+} = {}) {
   const result = await db.transaction(async (trx) => {
     const request = await removalRepo.markAppliedAtomic(requestId, trx);
     if (!request) return { applied: false };
@@ -307,6 +313,32 @@ export async function applyRemoval(requestId, { actorId = 'system' } = {}) {
       resolvedBy: actorId,
       reason: 'User left the group',
     }, trx);
+
+    if (dmEnabled && user.discord_id) {
+      await notificationOutboxRepo.enqueue(trx, {
+        dedupeKey: 'removal-applied-dm:' + request.id,
+        recipientDiscordId: user.discord_id,
+        notificationType: 'DM',
+        payload: {
+          title: 'Removal Applied',
+          color: 0xED4245,
+          description: 'Your removal has taken effect. You have been marked as having left the group, and your internal roles have been unassigned.',
+          fields: unassignedKeys.length
+            ? [{ name: 'Roles Removed', value: unassignedKeys.map((r) => '`' + r + '`').join(', ').slice(0, 1000), inline: false }]
+            : [],
+        },
+      });
+    }
+    if (pingEnabled && notificationChannelId && user.discord_id) {
+      await notificationOutboxRepo.enqueue(trx, {
+        dedupeKey: 'removal-applied-channel:' + request.id,
+        notificationType: 'CHANNEL',
+        payload: {
+          channelId: notificationChannelId,
+          content: '<@' + user.discord_id + '> — removal applied. Roles unassigned: ' + (unassignedKeys.join(', ') || 'none') + '.',
+        },
+      });
+    }
 
     return {
       applied: true,
