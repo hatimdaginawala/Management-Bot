@@ -12,6 +12,7 @@ import * as roleService from '../services/role.service.js';
 import * as permissionRepo from '../db/repositories/permission.repository.js';
 import * as removalRequestService from '../services/removalRequest.service.js';
 import * as eventService from '../services/event.service.js';
+import * as eventTypeService from '../services/eventType.service.js';
 import { NotFoundError } from '../utils/errors.js';
 
 export async function me(req, res) {
@@ -84,6 +85,22 @@ export async function events(req, res) {
     pageSize: req.query.pageSize,
   });
   res.json({ success: true, data: result });
+}
+
+export async function eventOptions(req, res) {
+  const [eventTypes, members] = await Promise.all([
+    eventTypeService.listEventTypes(),
+    userService.listMembers({ status: 'ACTIVE', search: req.query.search, page: 1, pageSize: 25 }),
+  ]);
+  const cohosts = members.items
+    .filter((user) => user.discord_id && user.discord_id !== req.dashboardAuth.session.discordId)
+    .map((user) => ({
+      discord_id: user.discord_id,
+      discord_username: user.discord_username,
+      roblox_username: user.roblox_username,
+      roblox_display_name: user.roblox_display_name,
+    }));
+  res.json({ success: true, data: { eventTypes, cohosts } });
 }
 
 export async function event(req, res) {
