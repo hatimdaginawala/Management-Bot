@@ -36,8 +36,9 @@ export async function issueQuotaStrike({ user, period, reason }) {
     issuedBy: 'system',
   });
 
+  const sideEffects = [];
   if (created) {
-    await audit({
+    sideEffects.push(audit({
       actorId: 'system',
       action: 'strike.issued',
       category: 'STRIKE',
@@ -49,14 +50,22 @@ export async function issueQuotaStrike({ user, period, reason }) {
         type: 'QUOTA_MISSED',
         quotaPeriodKey: period.periodKey,
       },
-    });
+    }));
+  }
 
+  // Always reconcile the threshold, including retries where the strike
+  // already exists but the previous run failed before creating removal.
+  sideEffects.push(checkThresholdAndCreateRemoval(user));
+
+  const outcomes = await Promise.allSettled(sideEffects);
+  const failed = outcomes.find((outcome) => outcome.status === 'rejected');
+  if (failed) throw failed.reason;
+
+  if (created) {
     logger.info(
       { strikeId: strike.id, discordId: user.discord_id, period: period.periodKey },
       'Quota strike issued'
     );
-
-    await checkThresholdAndCreateRemoval(user);
   }
 
   return { created, strike };
