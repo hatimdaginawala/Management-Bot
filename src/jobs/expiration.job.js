@@ -19,7 +19,13 @@ export async function run({ client = null } = {}) {
   if (client && expiredLeaves.length > 0) {
     for (const leave of expiredLeaves) {
       try {
-        await dmLeaveUser(client, leave, {
+        await dmLeaveUser(client, {
+          discordId: leave.discord_id,
+          startAt: leave.start_at,
+          endAt: leave.end_at,
+          reason: leave.reason,
+          id: leave.id,
+        }, {
           title: 'Leave Ended',
           color: COLORS.INFO,
           extraLine:
