@@ -50,15 +50,28 @@ export async function listAttendance({
   };
 }
 
-export async function getAttendanceHistory(discordId, { limit = 50 } = {}) {
+export async function getAttendanceHistory(discordId, {
+  page = 1,
+  pageSize = 50,
+  limit,
+} = {}) {
   const user = await userRepo.findByDiscordId(discordId);
   if (!user) throw new NotFoundError('User', { discordId });
 
-  const records = await attendanceRepo.historyForDiscordId(discordId, { limit });
-  const activeCount = records.filter((r) => r.active).length;
-  const inactiveCount = records.length - activeCount;
+  page = Math.max(1, Number(page) || 1);
+  pageSize = Math.min(200, Math.max(1, Number(limit ?? pageSize) || 50));
+  const result = await attendanceRepo.historyForDiscordId(discordId, { page, pageSize });
 
-  return { user, records, activeCount, inactiveCount };
+  return {
+    user,
+    records: result.items,
+    total: result.total,
+    page,
+    pageSize,
+    totalPages: Math.max(1, Math.ceil(result.total / pageSize)),
+    activeCount: result.activeCount,
+    inactiveCount: result.inactiveCount,
+  };
 }
 
 export async function attendanceStats({
