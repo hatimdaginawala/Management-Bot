@@ -39,7 +39,11 @@ export async function claimDue(limit = 50, asOf = new Date()) {
     await trx('notification_outbox')
       .whereIn('id', ids)
       .where({ status: 'PENDING' })
-      .update({ status: 'PROCESSING', attempts: trx.raw('attempts + 1') });
+      .update({ status: 'PROCESSING' });
+    await trx('notification_outbox')
+      .whereIn('id', ids)
+      .where({ status: 'PROCESSING' })
+      .increment('attempts', 1);
     const claimed = await trx('notification_outbox').whereIn('id', ids).where({ status: 'PROCESSING' });
     return convertRows(claimed);
   }), { ...CTX, method: 'claimDue' });
