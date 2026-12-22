@@ -27,28 +27,37 @@ export async function findById(id) {
  */
 export async function ensureQuotaStrike(data, trx = db) {
   return withDbErrors(async () => {
-    const existing = await trx('strikes')
-      .where({
+    const ensure = async (executor) => {
+      // The user row is the stable serialization point. Locking it makes
+      // concurrent check-then-insert calls for this user execute in order.
+      await executor('users').where({ id: data.userId }).forUpdate().first();
+
+      const existing = await executor('strikes')
+        .where({
+          user_id: data.userId,
+          type: 'QUOTA_MISSED',
+          quota_period_key: data.quotaPeriodKey,
+        })
+        .first();
+      if (existing) {
+        return { created: false, row: convertRow(existing, { booleanFields: BOOLEAN_FIELDS }) };
+      }
+
+      const [id] = await executor('strikes').insert({
         user_id: data.userId,
+        discord_id: data.discordId,
         type: 'QUOTA_MISSED',
         quota_period_key: data.quotaPeriodKey,
-      })
-      .first();
-    if (existing) {
-      return { created: false, row: convertRow(existing, { booleanFields: BOOLEAN_FIELDS }) };
-    }
-    const [id] = await trx('strikes').insert({
-      user_id: data.userId,
-      discord_id: data.discordId,
-      type: 'QUOTA_MISSED',
-      quota_period_key: data.quotaPeriodKey,
-      reason: data.reason,
-      issued_by: data.issuedBy ?? 'system',
-      issued_at: new Date(),
-      status: 'ACTIVE',
-    });
-    const row = await trx('strikes').where({ id }).first();
-    return { created: true, row: convertRow(row, { booleanFields: BOOLEAN_FIELDS }) };
+        reason: data.reason,
+        issued_by: data.issuedBy ?? 'system',
+        issued_at: new Date(),
+        status: 'ACTIVE',
+      });
+      const row = await executor('strikes').where({ id }).first();
+      return { created: true, row: convertRow(row, { booleanFields: BOOLEAN_FIELDS }) };
+    };
+
+    return trx === db ? db.transaction(ensure) : ensure(trx);
   }, { ...CTX, method: 'ensureQuotaStrike' });
 }
 
