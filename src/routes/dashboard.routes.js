@@ -8,6 +8,22 @@ router.get('/me', asyncHandler(ctrl.me));
 router.get('/members', requireDashboardPermission('users.view'), asyncHandler(ctrl.members));
 router.get('/members/:discordId', requireDashboardPermission('users.view'), asyncHandler(ctrl.member));
 router.get('/members/:discordId/history', requireDashboardPermission('users.view'), asyncHandler(ctrl.memberHistory));
+// Events
+router.get('/events', requireDashboardPermission('events.view'), asyncHandler(ctrl.events));
+router.get('/events/:id', requireDashboardPermission('events.view'), asyncHandler(ctrl.event));
+router.post('/events', requireDashboardPermission('events.create'), asyncHandler(ctrl.createEvent));
+router.patch('/events/:id', requireDashboardPermission('events.edit'), asyncHandler(ctrl.updateEvent));
+router.post('/events/:id/approve', requireDashboardPermission('events.approve'), asyncHandler(ctrl.approveEvent));
+router.post('/events/:id/reject', requireDashboardPermission('events.reject'), asyncHandler(ctrl.rejectEvent));
+router.post('/events/:id/cancel', requireDashboardPermission('events.cancel'), asyncHandler(ctrl.cancelEvent));
+
+// Attendance
+router.get('/attendance', requireDashboardPermission('attendance.view'), asyncHandler(ctrl.attendance));
+router.get('/attendance/stats', requireDashboardPermission('attendance.view'), asyncHandler(ctrl.attendanceStats));
+router.get('/attendance/history/:discordId', requireDashboardPermission('attendance.view'), asyncHandler(ctrl.attendanceHistory));
+router.post('/attendance/add', requireDashboardPermission('attendance.manage'), asyncHandler(ctrl.addAttendance));
+router.post('/attendance/remove', requireDashboardPermission('attendance.manage'), asyncHandler(ctrl.removeAttendance));
+
 router.get('/overview', requireDashboardPermission('statistics.view'), asyncHandler(ctrl.overview));
 router.get('/reports', requireDashboardPermission('reports.view'), asyncHandler(ctrl.reports));
 router.get('/audit', requireDashboardPermission('audit.view'), asyncHandler(ctrl.audit));
