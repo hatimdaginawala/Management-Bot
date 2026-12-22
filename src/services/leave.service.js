@@ -208,7 +208,9 @@ export async function cancelLeave(actorId, leaveId, { reason = null, client = nu
 
   if (!leave) {
     const existing = await leaveRepo.findById(leaveId);
-    if (!existing) throw new NotFoundError('Leave', { id: String(leaveId) });
+    if (!existing || existing.discord_id !== actorId) {
+      throw new NotFoundError('Leave', { id: String(leaveId) });
+    }
     return { cancelled: false, leave: existing };
   }
 
