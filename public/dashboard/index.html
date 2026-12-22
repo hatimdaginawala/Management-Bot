@@ -170,6 +170,34 @@
 
       <section class="section-block" id="roleManagement" style="display:none">
         <div class="section-heading"><div><div class="eyebrow">ACCESS GOVERNANCE</div><h2>Roles & permissions</h2></div><span class="section-note">Database-backed role catalogue and assignments</span></div>
+        
+        <article class="panel" id="roleCreatePanel" style="display:none">
+          <div class="panel-head"><div><h3>Create a custom role</h3><p>New roles are subject to your role priority and the server's permission validation.</p></div></div>
+          <form id="roleCreateForm" class="directory-toolbar">
+            <input id="newRoleKey" type="text" pattern="[a-z][a-z0-9_]{1,40}" placeholder="role_key" required>
+            <input id="newRoleName" type="text" maxlength="80" placeholder="Role name" required>
+            <input id="newRoleDescription" type="text" maxlength="500" placeholder="Description">
+            <input id="newRolePriority" type="number" min="0" max="999" placeholder="Priority" required>
+            <select id="newRoleQuota"><option value="NONE">No quota category</option><option value="STAFF">Staff</option><option value="LOW_RANK">Low rank</option></select>
+            <textarea id="newRolePermissions" rows="2" placeholder="Permissions, comma separated (e.g. events.view, attendance.view)"></textarea>
+            <button class="btn btn-primary btn-small" type="submit">Create role</button>
+          </form>
+          <p class="section-note" id="roleCreateStatus" role="status"></p>
+        </article>
+        <article class="panel" id="roleEditPanel" style="display:none;margin-top:13px">
+          <div class="panel-head"><div><h3>Edit a custom role</h3><p>Permanent and protected roles remain non-editable.</p></div></div>
+          <form id="roleEditForm" class="directory-toolbar">
+            <input id="editRoleKey" type="text" placeholder="Existing role key" required>
+            <input id="editRoleName" type="text" maxlength="80" placeholder="New role name">
+            <input id="editRoleDescription" type="text" maxlength="500" placeholder="Description">
+            <input id="editRolePriority" type="number" min="0" max="999" placeholder="Priority">
+            <select id="editRoleQuota"><option value="">Keep quota category</option><option value="NONE">No quota category</option><option value="STAFF">Staff</option><option value="LOW_RANK">Low rank</option></select>
+            <textarea id="editRolePermissions" rows="2" placeholder="Replace permissions, comma separated"></textarea>
+            <label class="inline-check"><input id="editRoleActive" type="checkbox" checked> Active</label>
+            <button class="btn btn-primary btn-small" type="submit">Save role changes</button>
+          </form>
+          <p class="section-note" id="roleEditStatus" role="status"></p>
+        </article>
         <article class="panel" id="roleAssignPanel" style="display:none">
           <div class="panel-head"><div><h3>Assign or remove a role</h3><p>Role hierarchy, permanent-role protections and audit history are enforced by the server.</p></div></div>
           <form id="roleAssignForm" class="directory-toolbar">
