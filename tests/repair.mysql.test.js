@@ -365,6 +365,10 @@ test('quota strike threshold creates one removal request and removal application
   assert.equal(Boolean(savedRole.active), false);
   assert.equal(savedStrikes.length, 0);
   assert.ok(savedRequest.applied_at);
+  const removalNotice = await db('notification_outbox')
+    .where({ dedupe_key: 'removal-applied-dm:' + pending[0].id })
+    .first();
+  assert.ok(removalNotice, 'removal notification intent should be committed with removal');
 });
 
 test('expiration sweep clears temporary quota exemptions but preserves permanent ones', async () => {
