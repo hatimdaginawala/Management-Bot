@@ -34,7 +34,8 @@
     "mysql2": "^3.11.3",
     "node-cron": "^3.0.3",
     "pino": "^9.4.0",
-    "pino-http": "^10.3.0"
+    "pino-http": "^10.3.0",
+    "pino-pretty": "^11.2.2"
   },
   "devDependencies": {
     "jest": "^29.7.0",
