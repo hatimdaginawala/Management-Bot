@@ -845,3 +845,28 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .attendance-note{max-width:250px;white-space:normal;color:var(--muted,#c2bdc4);font-size:11px}
 @media(max-width:1000px){.attendance-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.attendance-search-filter{grid-column:1/-1}.attendance-filter-actions{grid-column:1/-1}}
 @media(max-width:560px){.attendance-summary{grid-template-columns:1fr}.attendance-filter-grid{grid-template-columns:1fr}.attendance-search-filter,.attendance-filter-actions{grid-column:1}.attendance-filter-actions>*{flex:1}}
+
+/* Attendance intelligence: analytics are scoped to the attendance workspace. */
+.attendance-insights-panel{padding:19px;margin-bottom:14px}
+.attendance-insights-head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:16px}
+.attendance-insights-head h3{margin:5px 0 3px;font-size:18px}
+.attendance-insights-head p,.attendance-insight-chart .panel-head p{margin:0;color:var(--muted,#a8a3aa);font-size:11px}
+.attendance-insights-range{display:flex;align-items:end;gap:8px;flex-wrap:wrap}
+.attendance-insights-range label{display:grid;gap:5px}
+.attendance-insights-range label span{font-size:9px;font-weight:800;letter-spacing:.1em;color:var(--muted,#a8a3aa)}
+.attendance-insights-range input{min-width:135px}
+.attendance-insight-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:13px}
+.attendance-insight-kpis>div{padding:13px 15px;border:1px solid var(--line,#343038);border-radius:10px;background:rgba(255,255,255,.018);min-width:0}
+.attendance-insight-kpis span{display:block;color:var(--muted,#a8a3aa);font-size:9px;font-weight:800;letter-spacing:.1em}
+.attendance-insight-kpis strong{display:block;margin:7px 0 3px;color:var(--text,#f4f0ef);font-size:18px;overflow-wrap:anywhere}
+.attendance-insight-kpis small{color:var(--muted,#a8a3aa);font-size:10px}
+.attendance-insight-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:12px}
+.attendance-insight-chart,.attendance-insight-leaders{padding:14px;border:1px solid var(--line,#343038);border-radius:10px;min-width:0}
+.attendance-insight-chart .panel-head,.attendance-insight-leaders .panel-head{margin-bottom:10px}
+.attendance-insight-chart h4,.attendance-insight-leaders h4{margin:0 0 3px;font-size:13px}
+.attendance-chart-box{height:235px;position:relative}
+.attendance-chart-box .chart-empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted,#a8a3aa);font-size:11px}
+.attendance-insight-leaders{margin-top:12px}
+.attendance-insight-footnote{margin:10px 0 0;color:var(--muted,#a8a3aa);font-size:10px}
+@media(max-width:900px){.attendance-insights-head{align-items:stretch;flex-direction:column}.attendance-insight-grid{grid-template-columns:1fr}}
+@media(max-width:560px){.attendance-insight-kpis{grid-template-columns:1fr}.attendance-insights-range{display:grid;grid-template-columns:1fr 1fr}.attendance-insights-range label input{min-width:0;width:100%}.attendance-insights-range button{grid-column:1/-1}}
