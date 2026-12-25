@@ -152,6 +152,37 @@ async function performEventAction(action,id){
     $('eventDetailPanel').hidden=true;await loadEvents(state.eventPage);
   }catch(err){toast(err.message)}
 }
+function localDateInput(date){const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,'0'),d=String(date.getDate()).padStart(2,'0');return y+'-'+m+'-'+d}
+function attendanceAnalyticsRange(){
+  const from=$('attendanceAnalyticsFrom').value,to=$('attendanceAnalyticsTo').value;
+  if(from&&to&&from>to)throw new Error('Analytics start date must be on or before the end date.');
+  const params=new URLSearchParams();
+  if(from)params.set('from',new Date(from+'T00:00:00').toISOString());
+  if(to){const end=new Date(to+'T00:00:00');end.setDate(end.getDate()+1);params.set('to',end.toISOString())}
+  return params.toString();
+}
+async function loadAttendanceInsights(){
+  const range=attendanceAnalyticsRange(),suffix=range?'&'+range:'';
+  const [total,leaders,types,weeks]=await Promise.all([
+    api('/attendance/stats?mode=total'+suffix),
+    api('/attendance/stats?mode=byUser&limit=8'+suffix),
+    api('/attendance/stats?mode=byType'+suffix),
+    api('/attendance/stats?mode=byWeek&limit=12'+suffix)
+  ]);
+  const top=(leaders.rows||[]),byType=(types.rows||[]),trend=(weeks.rows||[]);
+  $('attendanceInsightTotal').textContent=num(total.total);
+  const leader=top[0];$('attendanceInsightLeader').textContent=leader?.discordId||'—';$('attendanceInsightLeaderCount').textContent=leader?num(leader.count)+' active records':'No attendance in this range';
+  const leadingType=[...byType].sort((a,b)=>Number(b.count)-Number(a.count))[0];
+  $('attendanceInsightType').textContent=leadingType?String(leadingType._id||'Unknown').replaceAll('_',' '):'—';$('attendanceInsightTypeCount').textContent=leadingType?num(leadingType.count)+' active records':'No event type data';
+  $('attendanceTopMembers').innerHTML=top.length?top.map((x,i)=>'<tr><td><strong>#'+(i+1)+'</strong></td><td>'+esc(x.discordId||'—')+'</td><td class="right"><strong>'+num(x.count)+'</strong></td></tr>').join(''):'<tr><td colspan="3" class="empty-cell">No attendance found in this date range.</td></tr>';
+  const orderedWeeks=[...trend].reverse();
+  $('attendanceTrendEmpty').style.display=orderedWeeks.length?'none':'grid';
+  if(orderedWeeks.length)chart('attendanceTrendChart','line',{labels:orderedWeeks.map(x=>'W'+String(x._id?.week??'').padStart(2,'0')+' '+String(x._id?.year??'')),datasets:[{label:'Attendance',data:orderedWeeks.map(x=>Number(x.count)||0),borderColor:'#c65b62',backgroundColor:'rgba(198,91,98,.14)',fill:true,tension:.32,pointRadius:3}]},{scales:{x:{ticks:{color:'#aaa6af'},grid:{color:'rgba(255,255,255,.04)'}},y:{beginAtZero:true,ticks:{precision:0,color:'#aaa6af'},grid:{color:'rgba(255,255,255,.06)'}}}});
+  else{state.charts.attendanceTrendChart?.destroy();delete state.charts.attendanceTrendChart}
+  $('attendanceTypeEmpty').style.display=byType.length?'none':'grid';
+  if(byType.length)chart('attendanceTypeChart','bar',{labels:byType.map(x=>String(x._id||'Unknown').replaceAll('_',' ')),datasets:[{label:'Attendance',data:byType.map(x=>Number(x.count)||0),backgroundColor:'rgba(166,55,64,.78)',borderColor:'#c65b62',borderWidth:1,borderRadius:5}]},{indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{beginAtZero:true,ticks:{precision:0,color:'#aaa6af'},grid:{color:'rgba(255,255,255,.06)'}},y:{ticks:{color:'#d5d0d4'},grid:{display:false}}}});
+  else{state.charts.attendanceTypeChart?.destroy();delete state.charts.attendanceTypeChart}
+}
 async function loadAttendance(page=state.attendancePage){
   const query=new URLSearchParams({page:String(page),pageSize:'15'});
   const search=$('attendanceSearch').value.trim(),type=$('attendanceEventType').value.trim(),from=$('attendanceFrom').value,to=$('attendanceTo').value;
@@ -418,6 +449,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   bind('eventsPrev','click',()=>loadEvents(Math.max(1,state.eventPage-1)));
   bind('eventsNext','click',()=>loadEvents(state.eventPage+1));
   bind('attendanceReload','click',()=>loadAttendance(state.attendancePage).catch(e=>toast(e.message)));
+  bind('attendanceAnalyticsApply','click',()=>loadAttendanceInsights().catch(e=>toast(e.message)));
   bind('attendanceApplyFilters','click',()=>loadAttendance(1).catch(e=>toast(e.message)));
   bind('attendanceClearFilters','click',()=>{$('attendanceSearch').value='';$('attendanceEventType').value='';$('attendanceFrom').value='';$('attendanceTo').value='';$('attendanceStatusFilter').value='ACTIVE';document.querySelectorAll('[data-attendance-status]').forEach(x=>x.classList.toggle('active',x.dataset.attendanceStatus==='ACTIVE'));loadAttendance(1).catch(e=>toast(e.message))});
   document.querySelectorAll('[data-attendance-status]').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('[data-attendance-status]').forEach(x=>x.classList.toggle('active',x===button));$('attendanceStatusFilter').value=button.dataset.attendanceStatus;loadAttendance(1).catch(e=>toast(e.message))}));
@@ -446,5 +478,5 @@ document.addEventListener('DOMContentLoaded',()=>{
   bind('menuBtn','click',()=> $('sidebar')?.classList.toggle('open'));
   document.querySelectorAll('.nav').forEach(a=>a.addEventListener('click',()=>{$('sidebar')?.classList.remove('open')}));
   window.addEventListener('hashchange',navigateToPage);
-  start().then(()=>{if(state.permissions.has('users.view'))loadMembers(1).catch(e=>toast(e.message));if(state.permissions.has('events.view'))loadEvents(1).catch(e=>toast(e.message));if(state.permissions.has('attendance.view'))loadAttendance(1).catch(e=>toast(e.message));if(state.permissions.has('leave.view'))loadLeaves(1).catch(e=>toast(e.message));if(state.permissions.has('notice.view'))loadNotices(1).catch(e=>toast(e.message));if(state.permissions.has('roles.view')||state.permissions.has('roles.create')||state.permissions.has('roles.edit'))loadPermissionCatalogue().catch(e=>toast(e.message));if(state.permissions.has('roles.view'))loadRoles().catch(e=>toast(e.message));if(state.permissions.has('removal.view'))loadRemovals(1).catch(e=>toast(e.message));navigateToPage()});
+  start().then(()=>{if(state.permissions.has('users.view'))loadMembers(1).catch(e=>toast(e.message));if(state.permissions.has('events.view'))loadEvents(1).catch(e=>toast(e.message));if(state.permissions.has('attendance.view'))loadAttendance(1).catch(e=>toast(e.message));if(state.permissions.has('attendance.view'))loadAttendanceInsights().catch(e=>toast(e.message));if(state.permissions.has('leave.view'))loadLeaves(1).catch(e=>toast(e.message));if(state.permissions.has('notice.view'))loadNotices(1).catch(e=>toast(e.message));if(state.permissions.has('roles.view')||state.permissions.has('roles.create')||state.permissions.has('roles.edit'))loadPermissionCatalogue().catch(e=>toast(e.message));if(state.permissions.has('roles.view'))loadRoles().catch(e=>toast(e.message));if(state.permissions.has('removal.view'))loadRemovals(1).catch(e=>toast(e.message));navigateToPage()});
 });
