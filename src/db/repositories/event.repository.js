@@ -9,11 +9,12 @@ export async function findById(id) {
   }, { ...CTX, method: 'findById' });
 }
 
-export async function findLatestByHost(hostDiscordId) {
+export async function findLatestByHost(hostDiscordId, trx = db) {
   return withDbErrors(async () => {
-    const row = await db('events')
+    const row = await trx('events')
       .where({ host_discord_id: hostDiscordId })
       .orderBy('cooldown_anchor', 'desc')
+      .forUpdate()
       .first();
     return convertRow(row);
   }, { ...CTX, method: 'findLatestByHost' });
@@ -51,7 +52,7 @@ export async function create(data, trx = db) {
   }, { ...CTX, method: 'create' });
 }
 
-export async function updateById(id, data) {
+export async function updateById(id, data, trx = db) {
   return withDbErrors(async () => {
     const patch = {};
     if (data.proofUrl !== undefined) patch.proof_url = data.proofUrl;
@@ -70,16 +71,16 @@ export async function updateById(id, data) {
     if (data.cohostDiscordUsername !== undefined) patch.cohost_discord_username = data.cohostDiscordUsername;
 
     if (Object.keys(patch).length > 0) {
-      await db('events').where({ id }).update(patch);
+      await trx('events').where({ id }).update(patch);
     }
-    const row = await db('events').where({ id }).first();
+    const row = await trx('events').where({ id }).first();
     return convertRow(row);
   }, { ...CTX, method: 'updateById' });
 }
 
-export async function approveAtomic(id, { approvedBy, approvedAt = new Date() } = {}) {
+export async function approveAtomic(id, { approvedBy, approvedAt = new Date() } = {}, trx = db) {
   return withDbErrors(async () => {
-    const affected = await db('events')
+    const affected = await trx('events')
       .where({ id, status: 'PENDING' })
       .update({
         status: 'APPROVED',
@@ -87,7 +88,7 @@ export async function approveAtomic(id, { approvedBy, approvedAt = new Date() } 
         approved_at: approvedAt,
       });
     if (affected === 0) return null;
-    const row = await db('events').where({ id }).first();
+    const row = await trx('events').where({ id }).first();
     return convertRow(row);
   }, { ...CTX, method: 'approveAtomic' });
 }
@@ -123,7 +124,7 @@ export async function list({
     if (hostDiscordId) q.where('host_discord_id', hostDiscordId);
     if (eventTypeKey) q.where('event_type_key', eventTypeKey.toLowerCase());
     if (from) q.where('created_at', '>=', from);
-    if (to) q.where('created_at', '<=', to);
+    if (to) q.where('created_at', '<', to);
 
     const [countRow] = await q.clone().count({ count: '*' });
     const total = Number(countRow.count);
@@ -155,7 +156,7 @@ export async function countByTypeInRange({ from, to }) {
     const rows = await db('events')
       .where('status', 'APPROVED')
       .where('created_at', '>=', from)
-      .where('created_at', '<=', to)
+      .where('created_at', '<', to)
       .groupBy('event_type_key')
       .select('event_type_key')
       .count({ count: '*' });
@@ -167,7 +168,7 @@ export async function countByStatusInRange({ from, to }) {
   return withDbErrors(async () => {
     const rows = await db('events')
       .where('created_at', '>=', from)
-      .where('created_at', '<=', to)
+      .where('created_at', '<', to)
       .groupBy('status')
       .select('status')
       .count({ count: '*' });
@@ -182,7 +183,7 @@ export async function topHostsInRange({ from, to, limit = 10 }) {
     const rows = await db('events')
       .where('status', 'APPROVED')
       .where('created_at', '>=', from)
-      .where('created_at', '<=', to)
+      .where('created_at', '<', to)
       .groupBy('host_discord_id')
       .select('host_discord_id')
       .select(db.raw('MIN(host_discord_username) as host_discord_username'))

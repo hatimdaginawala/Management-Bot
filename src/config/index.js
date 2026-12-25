@@ -51,6 +51,11 @@ mysql: {
     token: required('DISCORD_TOKEN'),
     clientId: required('DISCORD_CLIENT_ID'),
     guildId: required('DISCORD_GUILD_ID'),
+    oauth: {
+      clientId: optional('DISCORD_OAUTH_CLIENT_ID', optional('DISCORD_CLIENT_ID', null)),
+      clientSecret: optional('DISCORD_OAUTH_CLIENT_SECRET', null),
+      redirectUri: optional('DISCORD_OAUTH_REDIRECT_URI', 'http://localhost:3000/auth/discord/callback'),
+    },
   },
 
   roblox: {
@@ -74,6 +79,9 @@ mysql: {
 
   api: {
     key: optional('API_KEY', null),
+  },
+  session: {
+    secret: optional('SESSION_SECRET', null),
   },
 };
 

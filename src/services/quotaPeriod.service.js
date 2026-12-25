@@ -1,4 +1,5 @@
 import * as quotaPeriodRepo from '../db/repositories/quotaPeriod.repository.js';
+import { randomUUID } from 'node:crypto';
 import * as quotaPolicyRepo from '../db/repositories/quotaPolicy.repository.js';
 import * as quotaPeriodPolicyRepo from '../db/repositories/quotaPeriodPolicy.repository.js';
 import * as settingsRepo from '../db/repositories/settings.repository.js';
@@ -38,6 +39,11 @@ async function attachPolicies(period) {
   const policies = await quotaPeriodPolicyRepo.listByPeriod(period.id);
   return {
     ...period,
+    // Preserve the SQL column names while exposing the camelCase service
+    // contract consumed by jobs and quota result/strike services.
+    periodKey: period.period_key,
+    startAt: period.start_at,
+    endAt: period.end_at,
     policies: policies.map((p) => ({
       policyId: p.policy_id,
       category: p.category,
@@ -183,18 +189,36 @@ export async function openNextPeriod(afterKey, { actorId = 'system' } = {}) {
 //  Close
 // ============================================================
 
-export async function acquireClosingLock(key) {
-  const period = await quotaPeriodRepo.acquireClosingLock(key);
-  if (!period) return null;
-  return attachPolicies(period);
+export async function listPeriods({ limit = 50 } = {}) {
+  return quotaPeriodRepo.list({ limit });
 }
 
-export async function finalizePeriod(key, {
+export async function acquireClosingLock(key) {
+  const closingToken = randomUUID();
+  const period = await quotaPeriodRepo.acquireClosingLock(key, closingToken);
+  if (!period) return null;
+  return { ...(await attachPolicies(period)), closingToken };
+}
+
+export async function reopenStaleClosingLock(key, staleBefore) {
+  return quotaPeriodRepo.reopenStaleClosingLock(key, staleBefore);
+}
+
+export async function ownsClosingLock(key, closingToken) {
+  return quotaPeriodRepo.ownsClosingLock(key, closingToken);
+}
+
+export async function releaseClosingLock(key, closingToken) {
+  if (!closingToken) return false;
+  return quotaPeriodRepo.releaseClosingLock(key, closingToken);
+}
+
+export async function finalizePeriod(key, closingToken, {
   evaluatedCount = 0,
   strikesIssuedCount = 0,
   recoveriesAppliedCount = 0,
 } = {}) {
-  const p = await quotaPeriodRepo.finalizePeriod(key, {
+  const p = await quotaPeriodRepo.finalizePeriod(key, closingToken, {
     evaluatedCount,
     strikesIssuedCount,
     recoveriesAppliedCount,

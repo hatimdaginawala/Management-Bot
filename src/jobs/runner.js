@@ -83,8 +83,7 @@ export function startScheduler({ client = null } = {}) {
     logger.warn('Scheduler already started — ignoring');
     return;
   }
-  schedulerStarted = true;
-
+  try {
   for (const job of JOB_REGISTRY) {
     if (!cron.validate(job.schedule)) {
       logger.error(
@@ -110,7 +109,16 @@ export function startScheduler({ client = null } = {}) {
     );
   }
 
+  schedulerStarted = true;
   logger.info({ count: scheduledTasks.size }, 'Scheduler started');
+  } catch (err) {
+    for (const task of scheduledTasks.values()) {
+      try { task.stop(); } catch {}
+    }
+    scheduledTasks.clear();
+    schedulerStarted = false;
+    throw err;
+  }
 }
 
 /**
@@ -157,11 +165,18 @@ async function executeJob(job, context) {
 
     // Report to the audit channel (best-effort).
     if (context.client) {
-      const { reportError } = await import('../utils/errorReporter.js');
-      await reportError(context.client, err, {
-        source: 'job',
-        job: job.name,
-      });
+      try {
+        const { reportError } = await import('../utils/errorReporter.js');
+        await reportError(context.client, err, {
+          source: 'job',
+          job: job.name,
+        });
+      } catch (reportErr) {
+        logger.warn(
+          { job: job.name, err: reportErr.message },
+          'Job error reporting failed'
+        );
+      }
     }
 
     return { error: err.message };

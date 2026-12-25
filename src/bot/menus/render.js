@@ -9,6 +9,7 @@ import { infoEmbed, errorEmbed } from '../embedBuilders.js';
 import * as permissionService from '../../services/permission.service.js';
 import * as sessions from '../sessions.js';
 import { CATALOG } from './catalog.js';
+import logger from '../../config/logger.js';
 
 export async function filterActionsByPermission(userId, actions, permissions = null) {
   const set = permissions ?? (await permissionService.getEffectivePermissions(userId));
@@ -38,7 +39,8 @@ export async function openMenuForModule(interaction, ctx, moduleKey) {
   if (interaction.isChatInputCommand?.() && !interaction.deferred && !interaction.replied) {
     try {
       await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-    } catch {
+    } catch (err) {
+      logger.warn({ err: err.message, moduleKey }, 'Could not defer menu interaction');
       return null;
     }
   }
@@ -114,7 +116,11 @@ export async function replyOrUpdate(interaction, payload) {
       return await interaction.followUp(payload);
     }
     return await interaction.reply(payload);
-  } catch {
+  } catch (err) {
+    logger.warn(
+      { err: err.message, customId: interaction.customId },
+      'Discord menu response failed'
+    );
     return null;
   }
 }

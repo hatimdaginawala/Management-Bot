@@ -36,8 +36,9 @@ export async function issueQuotaStrike({ user, period, reason }) {
     issuedBy: 'system',
   });
 
+  const sideEffects = [];
   if (created) {
-    await audit({
+    sideEffects.push(audit({
       actorId: 'system',
       action: 'strike.issued',
       category: 'STRIKE',
@@ -49,14 +50,22 @@ export async function issueQuotaStrike({ user, period, reason }) {
         type: 'QUOTA_MISSED',
         quotaPeriodKey: period.periodKey,
       },
-    });
+    }));
+  }
 
+  // Always reconcile the threshold, including retries where the strike
+  // already exists but the previous run failed before creating removal.
+  sideEffects.push(checkThresholdAndCreateRemoval(user));
+
+  const outcomes = await Promise.allSettled(sideEffects);
+  const failed = outcomes.find((outcome) => outcome.status === 'rejected');
+  if (failed) throw failed.reason;
+
+  if (created) {
     logger.info(
       { strikeId: strike.id, discordId: user.discord_id, period: period.periodKey },
       'Quota strike issued'
     );
-
-    await checkThresholdAndCreateRemoval(user);
   }
 
   return { created, strike };
@@ -81,26 +90,29 @@ export async function issueManualStrike(actorId, {
     issuedBy: actorId,
   });
 
-  await audit({
-    actorId,
-    action: 'strike.manual_issued',
-    category: 'STRIKE',
-    targetType: 'Strike',
-    targetId: strike.id,
-    after: {
-      userId: String(user.id),
-      discordId: user.discord_id,
-      type: 'MANUAL',
-    },
-    reason: reason.trim(),
-  });
+  const outcomes = await Promise.allSettled([
+    audit({
+      actorId,
+      action: 'strike.manual_issued',
+      category: 'STRIKE',
+      targetType: 'Strike',
+      targetId: strike.id,
+      after: {
+        userId: String(user.id),
+        discordId: user.discord_id,
+        type: 'MANUAL',
+      },
+      reason: reason.trim(),
+    }),
+    checkThresholdAndCreateRemoval(user),
+  ]);
+  const failed = outcomes.find((outcome) => outcome.status === 'rejected');
+  if (failed) throw failed.reason;
 
   logger.info(
     { strikeId: strike.id, discordId: user.discord_id, actorId },
     'Manual strike issued'
   );
-
-  await checkThresholdAndCreateRemoval(user);
 
   return strike;
 }
@@ -187,10 +199,11 @@ export async function resetStrikesOnRejoin(actorId, targetDiscordId) {
   const active = await strikeRepo.listActiveForUser(targetDiscordId);
   if (active.length === 0) return { reset: 0 };
 
-  await strikeRepo.cancelAllActiveForUser(user.id, {
+  const reset = await strikeRepo.cancelAllActiveForUser(user.id, {
     resolvedBy: actorId,
     reason: 'rejoin reset (D10)',
   });
+  if (reset === 0) return { reset: 0 };
 
   await audit({
     actorId,
@@ -199,11 +212,11 @@ export async function resetStrikesOnRejoin(actorId, targetDiscordId) {
     targetType: 'User',
     targetId: user.id,
     before: { activeStrikes: active.length },
-    after: { activeStrikes: 0 },
+    after: { activeStrikes: Math.max(0, active.length - reset) },
   });
 
-  logger.info({ discordId: targetDiscordId, reset: active.length }, 'Strikes reset on rejoin');
-  return { reset: active.length };
+  logger.info({ discordId: targetDiscordId, reset }, 'Strikes reset on rejoin');
+  return { reset };
 }
 
 // ============================================================

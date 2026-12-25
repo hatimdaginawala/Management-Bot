@@ -17,7 +17,11 @@ export async function listAttendance(req, res) {
 export async function getHistory(req, res) {
   const result = await attendanceService.getAttendanceHistory(
     req.params.discordId,
-    { limit: req.query.limit }
+    {
+      page: req.query.page,
+      pageSize: req.query.pageSize,
+      limit: req.query.limit,
+    }
   );
   res.json({ success: true, data: result });
 }

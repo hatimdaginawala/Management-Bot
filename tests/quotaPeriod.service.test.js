@@ -50,6 +50,7 @@ describe('quotaPeriod.service', () => {
 
     const first = await quotaPeriodService.acquireClosingLock(p.periodKey);
     expect(first.status).toBe('CLOSING');
+    expect(first.closingToken).toBeTruthy();
 
     const second = await quotaPeriodService.acquireClosingLock(p.periodKey);
     expect(second).toBeNull();
@@ -58,9 +59,9 @@ describe('quotaPeriod.service', () => {
   test('finalizePeriod transitions CLOSING → CLOSED', async () => {
     await quotaPolicyService.setPolicy('admin', { category: 'STAFF', amount: 5 });
     const p = await quotaPeriodService.getOrCreateCurrentPeriod();
-    await quotaPeriodService.acquireClosingLock(p.periodKey);
+    const lock = await quotaPeriodService.acquireClosingLock(p.periodKey);
 
-    const closed = await quotaPeriodService.finalizePeriod(p.periodKey, {
+    const closed = await quotaPeriodService.finalizePeriod(p.periodKey, lock.closingToken, {
       evaluatedCount: 5,
       strikesIssuedCount: 1,
       recoveriesAppliedCount: 2,
@@ -78,8 +79,8 @@ describe('quotaPeriod.service', () => {
   test('openNextPeriod creates the following week', async () => {
     await quotaPolicyService.setPolicy('admin', { category: 'STAFF', amount: 5 });
     const p = await quotaPeriodService.getOrCreateCurrentPeriod();
-    await quotaPeriodService.acquireClosingLock(p.periodKey);
-    await quotaPeriodService.finalizePeriod(p.periodKey);
+    const lock = await quotaPeriodService.acquireClosingLock(p.periodKey);
+    await quotaPeriodService.finalizePeriod(p.periodKey, lock.closingToken);
 
     const next = await quotaPeriodService.openNextPeriod(p.periodKey);
     expect(next.status).toBe('OPEN');

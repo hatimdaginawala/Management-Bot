@@ -14,9 +14,9 @@ export async function findById(id) {
  * Return all active assignments for a user, each joined with its role.
  * Row shape: { ...assignment fields..., role_* fields from roles }.
  */
-export async function findActiveForUser(userId) {
+export async function findActiveForUser(userId, trx = db) {
   return withDbErrors(async () => {
-    const rows = await db('role_assignments as ra')
+    const rows = await trx('role_assignments as ra')
       .leftJoin('roles as r', 'r.id', 'ra.role_id')
       .where('ra.user_id', userId)
       .where('ra.active', true)
@@ -88,22 +88,24 @@ export async function create(data) {
  */
 export async function ensureActive(data) {
   return withDbErrors(async () => {
-    // 1. Check whether an active row exists.
-    const existing = await db('role_assignments')
-      .where({ user_id: data.userId, role_id: data.roleId, active: true })
-      .first();
-    if (existing) return convertRow(existing, { booleanFields: BOOLEAN_FIELDS });
+    const ensure = async (trx) => {
+      // Serialize all assignment mutations for a user, including the first
+      // assignment where no role_assignments row exists to lock.
+      await trx('users').where({ id: data.userId }).forUpdate().first();
 
-    // 2. Try reactivating a previously removed row.
-    const reactivated = await db('role_assignments')
-      .where({ user_id: data.userId, role_id: data.roleId, active: false })
-      .orderBy('removed_at', 'desc')
-      .first();
+      const existing = await trx('role_assignments')
+        .where({ user_id: data.userId, role_id: data.roleId, active: true })
+        .first();
+      if (existing) return convertRow(existing, { booleanFields: BOOLEAN_FIELDS });
 
-    if (reactivated) {
-      await db('role_assignments')
-        .where({ id: reactivated.id })
-        .update({
+      const reactivated = await trx('role_assignments')
+        .where({ user_id: data.userId, role_id: data.roleId, active: false })
+        .orderBy('removed_at', 'desc')
+        .forUpdate()
+        .first();
+
+      if (reactivated) {
+        await trx('role_assignments').where({ id: reactivated.id }).update({
           active: true,
           assigned_by: data.assignedBy ?? 'system',
           assigned_at: new Date(),
@@ -111,23 +113,25 @@ export async function ensureActive(data) {
           removed_by: null,
           reason: data.reason ?? null,
         });
-      const row = await db('role_assignments').where({ id: reactivated.id }).first();
-      return convertRow(row, { booleanFields: BOOLEAN_FIELDS });
-    }
+        const row = await trx('role_assignments').where({ id: reactivated.id }).first();
+        return convertRow(row, { booleanFields: BOOLEAN_FIELDS });
+      }
 
-    // 3. Insert a brand-new row.
-    const [id] = await db('role_assignments').insert({
-      user_id: data.userId,
-      discord_id: data.discordId,
-      role_id: data.roleId,
-      role_key: data.roleKey,
-      assigned_by: data.assignedBy ?? 'system',
-      assigned_at: new Date(),
-      active: true,
-      reason: data.reason ?? null,
-    });
-    const row = await db('role_assignments').where({ id }).first();
-    return convertRow(row, { booleanFields: BOOLEAN_FIELDS });
+      const [id] = await trx('role_assignments').insert({
+        user_id: data.userId,
+        discord_id: data.discordId,
+        role_id: data.roleId,
+        role_key: data.roleKey,
+        assigned_by: data.assignedBy ?? 'system',
+        assigned_at: new Date(),
+        active: true,
+        reason: data.reason ?? null,
+      });
+      const row = await trx('role_assignments').where({ id }).first();
+      return convertRow(row, { booleanFields: BOOLEAN_FIELDS });
+    };
+
+    return db.transaction(ensure);
   }, { ...CTX, method: 'ensureActive' });
 }
 
@@ -135,9 +139,9 @@ export async function ensureActive(data) {
  * Deactivate an active assignment.
  * Returns the number of rows affected (0 or 1).
  */
-export async function deactivate(userId, roleId, { removedBy = 'system', reason = null } = {}) {
+export async function deactivate(userId, roleId, { removedBy = 'system', reason = null } = {}, trx = db) {
   return withDbErrors(async () => {
-    const affected = await db('role_assignments')
+    const affected = await trx('role_assignments')
       .where({ user_id: userId, role_id: roleId, active: true })
       .update({
         active: false,

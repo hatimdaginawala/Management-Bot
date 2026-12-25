@@ -24,7 +24,7 @@ export async function findActiveForDiscordId(discordId) {
     const row = await db('leaves')
       .where({ discord_id: discordId, status: 'APPROVED' })
       .where('start_at', '<=', now)
-      .where('end_at', '>=', now)
+      .where('end_at', '>', now)
       .first();
     return convertRow(row);
   }, { ...CTX, method: 'findActiveForDiscordId' });
@@ -108,11 +108,11 @@ export async function endAtomic(id, { reason }) {
   }, { ...CTX, method: 'endAtomic' });
 }
 
-export async function cancelAtomic(id, { reason }) {
+export async function cancelAtomic(id, { reason, requesterDiscordId = null }) {
   return withDbErrors(async () => {
-    const affected = await db('leaves')
-      .where({ id, status: 'PENDING' })
-      .update({
+    const query = db('leaves').where({ id, status: 'PENDING' });
+    if (requesterDiscordId) query.andWhere({ discord_id: requesterDiscordId });
+    const affected = await query.update({
         status: 'CANCELLED',
         review_reason: reason ?? 'Cancelled by requester',
       });
@@ -136,6 +136,51 @@ export async function expireDue(asOf = new Date()) {
         expired_at: asOf,
       });
   }, { ...CTX, method: 'expireDue' });
+}
+
+/**
+ * Atomically claim and expire due leaves. Row locks prevent two job
+ * workers from notifying the same leave transition.
+ */
+export async function expireDueWithRows(asOf = new Date()) {
+  return withDbErrors(async () => db.transaction(async (trx) => {
+    const rows = await trx('leaves')
+      .where({ status: 'APPROVED' })
+      .where('end_at', '<=', asOf)
+      .orderBy('id', 'asc')
+      .limit(500)
+      .forUpdate();
+    if (rows.length === 0) return [];
+    const ids = rows.map((row) => row.id);
+    await trx('leaves')
+      .whereIn('id', ids)
+      .where({ status: 'APPROVED' })
+      .update({ status: 'EXPIRED', expired_at: asOf });
+    for (const row of rows) {
+      await trx('notification_outbox').insert({
+        dedupe_key: 'leave-expired:' + row.id,
+        recipient_discord_id: row.discord_id,
+        notification_type: 'DM',
+        payload_json: JSON.stringify({
+          title: 'Leave Ended',
+          color: 0x3498DB,
+          description: 'Your leave has ended. You are once again subject to weekly quota. Welcome back.',
+          fields: [
+            { name: 'Period', value: '<t:' + Math.floor(new Date(row.start_at).getTime() / 1000) + ':d> to <t:' + Math.floor(new Date(row.end_at).getTime() / 1000) + ':d>', inline: false },
+            { name: 'Requested Reason', value: String(row.reason || '—').slice(0, 1000), inline: false },
+          ],
+        }),
+        status: 'PENDING',
+        attempts: 0,
+        next_attempt_at: asOf,
+      }).onConflict('dedupe_key').ignore();
+    }
+    return convertRows(rows.map((row) => ({
+      ...row,
+      status: 'EXPIRED',
+      expired_at: asOf,
+    })));
+  }), { ...CTX, method: 'expireDueWithRows' });
 }
 
 /**

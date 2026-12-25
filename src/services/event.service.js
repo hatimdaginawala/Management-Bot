@@ -21,6 +21,18 @@ const MAX_ATTENDEES = 200;
 const DEFAULT_COOLDOWN_MINUTES = 5;
 const DEFAULT_APPROVAL_REQUIRED = true;
 
+function validateProofUrl(value) {
+  let parsed;
+  try {
+    parsed = new URL(String(value).trim());
+  } catch {
+    throw new ValidationError('Proof URL must be a valid absolute HTTP or HTTPS URL.');
+  }
+  if (!['http:', 'https:'].includes(parsed.protocol) || !parsed.hostname || parsed.username || parsed.password) {
+    throw new ValidationError('Proof URL must use HTTP or HTTPS, include a hostname, and not contain credentials.');
+  }
+}
+
 // ============================================================
 //  Settings helpers
 // ============================================================
@@ -121,8 +133,8 @@ async function resolveCohost(rawCohost, hostDiscordId) {
 //  Cooldown check
 // ============================================================
 
-async function checkCooldown(hostDiscordId, cooldownMs) {
-  const last = await eventRepo.findLatestByHost(hostDiscordId);
+async function checkCooldown(hostDiscordId, cooldownMs, trx = db) {
+  const last = await eventRepo.findLatestByHost(hostDiscordId, trx);
   if (!last) return { allowed: true, retryAt: null };
 
   const lastAnchor = new Date(last.cooldown_anchor).getTime();
@@ -197,9 +209,7 @@ export async function createEvent(actorDiscordId, payload) {
   if (!proofUrl || typeof proofUrl !== 'string') {
     throw new ValidationError('Proof URL is required.');
   }
-  if (!/^https?:\/\//i.test(proofUrl.trim())) {
-    throw new ValidationError('Proof URL must start with http:// or https://');
-  }
+  validateProofUrl(proofUrl);
   if (!Array.isArray(rawAttendees) || rawAttendees.length === 0) {
     throw new ValidationError('At least one attendee is required.');
   }
@@ -211,12 +221,6 @@ export async function createEvent(actorDiscordId, payload) {
 
   const { approvalRequired, cooldownMinutes } = await getEventSettings();
   const cooldownMs = cooldownMinutes * 60 * 1000;
-
-  const { allowed, retryAt } = await checkCooldown(actorDiscordId, cooldownMs);
-  if (!allowed) {
-    const secs = Math.ceil((retryAt.getTime() - Date.now()) / 1000);
-    throw new ConflictError('Please wait ' + secs + 's before logging another event.');
-  }
 
   const host = await userRepo.findByDiscordId(actorDiscordId);
   const cohost = await resolveCohost(rawCohost, actorDiscordId);
@@ -233,6 +237,18 @@ export async function createEvent(actorDiscordId, payload) {
   const status = approvalRequired ? 'PENDING' : 'APPROVED';
 
   const result = await db.transaction(async (trx) => {
+    // Lock a registered host row where available, then lock the latest event.
+    // This serializes first-event submissions as well as later cooldown checks.
+    if (host?.id) await trx('users').where({ id: host.id }).forUpdate().first();
+
+    // Lock the latest host event and evaluate cooldown inside the same
+    // transaction as insertion, preventing parallel submissions bypassing it.
+    const { allowed, retryAt } = await checkCooldown(actorDiscordId, cooldownMs, trx);
+    if (!allowed) {
+      const secs = Math.ceil((retryAt.getTime() - Date.now()) / 1000);
+      throw new ConflictError('Please wait ' + secs + 's before logging another event.');
+    }
+
     const created = await eventRepo.create({
       hostUserId: host?.id ?? null,
       hostDiscordId: actorDiscordId,
@@ -300,43 +316,53 @@ export async function createEvent(actorDiscordId, payload) {
 // ============================================================
 
 export async function approveEvent(actorDiscordId, eventId, { client = null } = {}) {
-  const event = await eventRepo.approveAtomic(eventId, { approvedBy: actorDiscordId });
+  const result = await db.transaction(async (trx) => {
+    const event = await eventRepo.approveAtomic(
+      eventId,
+      { approvedBy: actorDiscordId },
+      trx
+    );
 
-  if (!event) {
-    const existing = await eventRepo.findById(eventId);
-    if (!existing) throw new NotFoundError('Event', { id: String(eventId) });
-    if (existing.status === 'APPROVED') {
-      const attendees = await eventAttendeeRepo.listByEvent(existing.id);
-      return {
-        event: { ...existing, attendeeEntries: attendees.map(toAttendeeEntryShape) },
-        alreadyApproved: true,
-      };
+    if (!event) {
+      const existing = await trx('events').where({ id: eventId }).first();
+      if (!existing) throw new NotFoundError('Event', { id: String(eventId) });
+      if (existing.status === 'APPROVED') {
+        const attendees = await eventAttendeeRepo.listByEvent(existing.id);
+        return {
+          event: { ...existing, attendeeEntries: attendees.map(toAttendeeEntryShape) },
+          alreadyApproved: true,
+        };
+      }
+      throw new ConflictError('Cannot approve event with status ' + existing.status + '.');
     }
-    throw new ConflictError('Cannot approve event with status ' + existing.status + '.');
-  }
 
-  const attendees = await eventAttendeeRepo.listByEvent(event.id);
-  await writeAttendanceForEvent(event, attendees, db);
+    const attendees = await eventAttendeeRepo.listByEvent(event.id);
+    await writeAttendanceForEvent(event, attendees, trx);
+    return {
+      event: { ...event, attendeeEntries: attendees.map(toAttendeeEntryShape) },
+      alreadyApproved: false,
+    };
+  });
+
+  if (result.alreadyApproved) return result.event;
 
   await audit({
     actorId: actorDiscordId,
     action: 'event.approved',
     category: 'EVENT',
     targetType: 'Event',
-    targetId: event.id,
+    targetId: result.event.id,
     after: { status: 'APPROVED' },
   });
 
-  const enriched = { ...event, attendeeEntries: attendees.map(toAttendeeEntryShape) };
-
-  await notifyHost(client, enriched, {
+  await notifyHost(client, result.event, {
     title: 'Event Approved',
     color: COLORS.SUCCESS,
     actorId: actorDiscordId,
     extraLine: 'Your event has been approved. Attendance has been credited.',
   });
 
-  return { event: enriched, alreadyApproved: false };
+  return result;
 }
 
 // ============================================================
@@ -388,21 +414,16 @@ export async function rejectEvent(actorDiscordId, eventId, { reason, client = nu
 // ============================================================
 
 export async function cancelEvent(actorDiscordId, eventId, { reason = null, client = null } = {}) {
-  const existing = await eventRepo.findById(eventId);
-  if (!existing) throw new NotFoundError('Event', { id: String(eventId) });
+  const transition = await db.transaction(async (trx) => {
+    const current = await trx('events').where({ id: eventId }).forUpdate().first();
+    if (!current) throw new NotFoundError('Event', { id: String(eventId) });
+    if (current.status === 'CANCELLED') return { alreadyCancelled: true };
+    if (current.status === 'REJECTED') {
+      throw new ConflictError('Cannot cancel a rejected event.');
+    }
 
-  if (existing.status === 'CANCELLED') {
-    const attendees = await eventAttendeeRepo.listByEvent(existing.id);
-    return { ...existing, attendeeEntries: attendees.map(toAttendeeEntryShape) };
-  }
-  if (existing.status === 'REJECTED') {
-    throw new ConflictError('Cannot cancel a rejected event.');
-  }
-
-  const previousStatus = existing.status;
-
-  await db.transaction(async (trx) => {
-    await eventRepo.updateById(existing.id, {
+    const previousStatus = current.status;
+    await eventRepo.updateById(current.id, {
       status: 'CANCELLED',
       cancelledBy: actorDiscordId,
       cancelledAt: new Date(),
@@ -410,25 +431,31 @@ export async function cancelEvent(actorDiscordId, eventId, { reason = null, clie
     }, trx);
 
     if (previousStatus === 'APPROVED') {
-      await attendanceRepo.deleteByEvent(existing.id, trx);
+      await attendanceRepo.deactivateByEvent(
+        current.id,
+        { removedBy: actorDiscordId, reason: reason || 'Event cancelled' },
+        trx
+      );
     }
+    return { alreadyCancelled: false, previousStatus };
   });
 
-  const updated = await eventRepo.findById(existing.id);
-  const attendees = await eventAttendeeRepo.listByEvent(existing.id);
+  const updated = await eventRepo.findById(eventId);
+  const attendees = await eventAttendeeRepo.listByEvent(eventId);
+  const enriched = { ...updated, attendeeEntries: attendees.map(toAttendeeEntryShape) };
+
+  if (transition.alreadyCancelled) return enriched;
 
   await audit({
     actorId: actorDiscordId,
     action: 'event.cancelled',
     category: 'EVENT',
     targetType: 'Event',
-    targetId: existing.id,
-    before: { status: previousStatus },
+    targetId: updated.id,
+    before: { status: transition.previousStatus },
     after: { status: 'CANCELLED' },
     reason,
   });
-
-  const enriched = { ...updated, attendeeEntries: attendees.map(toAttendeeEntryShape) };
 
   await notifyHost(client, enriched, {
     title: 'Event Cancelled',
@@ -449,51 +476,61 @@ export async function updateEvent(actorDiscordId, eventId, patch) {
   const event = await eventRepo.findById(eventId);
   if (!event) throw new NotFoundError('Event', { id: String(eventId) });
 
+  const beforeAttendees = await eventAttendeeRepo.listByEvent(event.id);
   const before = {
     proofUrl: event.proof_url,
     notes: event.notes,
-    attendeeCount: (await eventAttendeeRepo.listByEvent(event.id)).length,
+    attendeeCount: beforeAttendees.length,
     cohostDiscordId: event.cohost_discord_id,
   };
 
-  let attendeesChanged = false;
-  let newEntries = null;
-
+  const updates = {};
   if (patch.proofUrl !== undefined) {
-    if (!/^https?:\/\//i.test(String(patch.proofUrl))) {
-      throw new ValidationError('Proof URL must start with http:// or https://');
-    }
-    await eventRepo.updateById(event.id, { proofUrl: String(patch.proofUrl).trim() });
+    const proofUrl = String(patch.proofUrl).trim();
+    validateProofUrl(proofUrl);
+    updates.proofUrl = proofUrl;
   }
-  if (patch.notes !== undefined) {
-    await eventRepo.updateById(event.id, { notes: String(patch.notes).slice(0, 2000) });
-  }
+  if (patch.notes !== undefined) updates.notes = String(patch.notes).slice(0, 2000);
   if (patch.cohost !== undefined) {
     const cohost = await resolveCohost(patch.cohost, event.host_discord_id);
-    await eventRepo.updateById(event.id, {
-      cohostUserId: cohost?.cohostUserId ?? null,
-      cohostDiscordId: cohost?.cohostDiscordId ?? null,
-      cohostDiscordUsername: cohost?.cohostDiscordUsername ?? null,
-    });
+    updates.cohostUserId = cohost?.cohostUserId ?? null;
+    updates.cohostDiscordId = cohost?.cohostDiscordId ?? null;
+    updates.cohostDiscordUsername = cohost?.cohostDiscordUsername ?? null;
   }
+
+  let newEntries = null;
   if (patch.attendees !== undefined) {
     if (!Array.isArray(patch.attendees) || patch.attendees.length === 0) {
       throw new ValidationError('Attendees array cannot be empty.');
     }
     newEntries = normalizeAttendees(patch.attendees, event.host_discord_id);
     newEntries = await resolveAttendeeUsers(newEntries);
-    attendeesChanged = true;
+    if (newEntries.length === 0) {
+      throw new ValidationError('No valid attendees after removing the host and duplicates.');
+    }
   }
 
-  if (attendeesChanged) {
-    await db.transaction(async (trx) => {
-      await eventAttendeeRepo.replaceForEvent(event.id, newEntries, trx);
-      if (event.status === 'APPROVED') {
-        await attendanceRepo.deleteByEvent(event.id, trx);
-        await writeAttendanceForEvent(event, newEntries, trx);
+  await db.transaction(async (trx) => {
+    const current = await trx('events').where({ id: event.id }).forUpdate().first();
+    if (!current) throw new NotFoundError('Event', { id: String(eventId) });
+    if (current.status === 'CANCELLED' || current.status === 'REJECTED') {
+      throw new ConflictError('Cannot edit an event with status ' + current.status + '.');
+    }
+    if (Object.keys(updates).length > 0) {
+      await eventRepo.updateById(event.id, updates, trx);
+    }
+    if (newEntries) {
+      const attendeeRows = await eventAttendeeRepo.replaceForEvent(event.id, newEntries, trx);
+      if (current.status === 'APPROVED') {
+        await attendanceRepo.deactivateByEvent(
+          event.id,
+          { removedBy: actorDiscordId, reason: 'Event attendee list updated' },
+          trx
+        );
+        await writeAttendanceForEvent(current, attendeeRows, trx);
       }
-    });
-  }
+    }
+  });
 
   const updated = await eventRepo.findById(event.id);
   const attendees = await eventAttendeeRepo.listByEvent(event.id);

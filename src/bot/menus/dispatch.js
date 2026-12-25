@@ -3,6 +3,7 @@
 import { MessageFlags } from 'discord.js';
 import { buildModal } from './modals.js';
 import { errorEmbed } from '../embedBuilders.js';
+import logger from '../../config/logger.js';
 
 /**
  * Dispatch a chosen menu action.
@@ -91,7 +92,11 @@ async function ephemeralError(interaction, message) {
     if (interaction.deferred && !interaction.replied) return interaction.editReply(payload);
     if (interaction.replied) return interaction.followUp(payload);
     return interaction.reply(payload);
-  } catch {
+  } catch (err) {
+    logger.warn(
+      { err: err.message, customId: interaction.customId },
+      'Menu error response failed'
+    );
     return null;
   }
 }

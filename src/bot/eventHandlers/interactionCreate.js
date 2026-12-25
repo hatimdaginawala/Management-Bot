@@ -8,6 +8,7 @@ import logger from '../../config/logger.js';
 export const name = 'interactionCreate';
 
 let booted = false;
+let bootPromise = null;
 
 export async function execute(interaction) {
   logger.info(
@@ -20,14 +21,20 @@ export async function execute(interaction) {
     'Interaction received'
   );
 
-  // Load commands and component handlers once, lazily.
-  if (!booted) {
-    booted = true;
-    await loadCommands();
-    await loadInteractionHandlers();
-  }
-
   try {
+    // Load once, and allow a failed boot to be retried by the next interaction.
+    if (!booted) {
+      if (!bootPromise) {
+        bootPromise = (async () => {
+          await loadCommands();
+          await loadInteractionHandlers();
+          booted = true;
+        })().finally(() => {
+          bootPromise = null;
+        });
+      }
+      await bootPromise;
+    }
     // Autocomplete FIRST — these are technically chat input but with
     // a different response mechanism, so they must be dispatched
     // before isChatInputCommand().
@@ -77,13 +84,17 @@ export async function execute(interaction) {
     );
     // Report to the audit channel (best-effort).
     if (interaction.client) {
-      const { reportError } = await import('../utils/errorReporter.js');
-      await reportError(interaction.client, err, {
-        source: 'dispatch',
-        command: interaction.commandName,
-        customId: interaction.customId,
-        userId: interaction.user?.id,
-      });
+      try {
+        const { reportError } = await import('../utils/errorReporter.js');
+        await reportError(interaction.client, err, {
+          source: 'dispatch',
+          command: interaction.commandName,
+          customId: interaction.customId,
+          userId: interaction.user?.id,
+        });
+      } catch (reportErr) {
+        logger.warn({ err: reportErr.message }, 'Interaction error reporting failed');
+      }
     }
     // Only try to reply if this interaction type can be replied to.
     // Autocomplete interactions cannot be replied with embeds.

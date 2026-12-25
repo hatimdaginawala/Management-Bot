@@ -18,10 +18,6 @@ const connection = {
   password: config.mysql.password,
   database: config.mysql.database,
 
-  // Enable TLS for TiDB Cloud.
-  ssl: {
-    minVersion: 'TLSv1.2',
-  },
 
   charset: 'utf8mb4',
   timezone: 'Z',

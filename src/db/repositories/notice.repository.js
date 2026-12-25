@@ -77,7 +77,7 @@ export async function hasActiveExempt(userId, asOf = new Date(), trx = db) {
       .where({ user_id: userId, status: 'ACTIVE', grants_quota_exemption: true })
       .where('start_at', '<=', asOf)
       .andWhere((builder) => {
-        builder.whereNull('end_at').orWhere('end_at', '>=', asOf);
+        builder.whereNull('end_at').orWhere('end_at', '>', asOf);
       })
       .first();
     return Boolean(row);
@@ -163,13 +163,16 @@ export async function approveExtensionAtomic(id, { reviewedBy, reviewReason = nu
   return withDbErrors(async () => {
     const notice = await db('notices').where({ id }).first();
     if (!notice || notice.pending_extension_status !== 'PENDING') return null;
-    await db('notices').where({ id }).update({
+    const affected = await db('notices')
+      .where({ id, pending_extension_status: 'PENDING' })
+      .update({
       end_at: notice.pending_extension_new_end_at,
       pending_extension_status: 'APPROVED',
       pending_extension_reviewed_by: reviewedBy,
       pending_extension_reviewed_at: new Date(),
       pending_extension_review_reason: reviewReason,
     });
+    if (affected === 0) return null;
     const updated = await db('notices').where({ id }).first();
     return convertRow(updated, { booleanFields: BOOLEAN_FIELDS });
   }, { ...CTX, method: 'approveExtensionAtomic' });
