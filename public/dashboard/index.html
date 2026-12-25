@@ -161,6 +161,30 @@
           <div class="attendance-summary-card"><span>PAGE</span><strong id="attendancePagePosition">1 / 1</strong><small>15 records per page</small></div>
           <div class="attendance-summary-card"><span>RECORD VIEW</span><strong id="attendanceViewLabel">Active</strong><small id="attendanceFilterCaption">Active attendance only</small></div>
         </div>
+        <article class="panel attendance-insights-panel">
+          <div class="attendance-insights-head">
+            <div><div class="eyebrow">PARTICIPATION INTELLIGENCE</div><h3>Attendance analytics</h3><p>Active attendance trends, event mix and member participation.</p></div>
+            <div class="attendance-insights-range">
+              <label><span>FROM</span><input type="date" id="attendanceAnalyticsFrom"></label>
+              <label><span>TO</span><input type="date" id="attendanceAnalyticsTo"></label>
+              <button class="btn btn-primary btn-small" id="attendanceAnalyticsApply" type="button">Update analytics</button>
+            </div>
+          </div>
+          <div class="attendance-insight-kpis">
+            <div><span>ACTIVE ATTENDANCE</span><strong id="attendanceInsightTotal">—</strong><small>In selected analytics range</small></div>
+            <div><span>TOP ATTENDEE</span><strong id="attendanceInsightLeader">—</strong><small id="attendanceInsightLeaderCount">No ranking loaded</small></div>
+            <div><span>LEADING EVENT TYPE</span><strong id="attendanceInsightType">—</strong><small id="attendanceInsightTypeCount">No breakdown loaded</small></div>
+          </div>
+          <div class="attendance-insight-grid">
+            <section class="attendance-insight-chart"><div class="panel-head"><div><h4>Weekly participation</h4><p>Active records by ISO week</p></div></div><div class="attendance-chart-box"><canvas id="attendanceTrendChart"></canvas><div class="chart-empty" id="attendanceTrendEmpty">No trend data for this range.</div></div></section>
+            <section class="attendance-insight-chart"><div class="panel-head"><div><h4>Participation by event type</h4><p>Active records grouped by event type</p></div></div><div class="attendance-chart-box"><canvas id="attendanceTypeChart"></canvas><div class="chart-empty" id="attendanceTypeEmpty">No event type data for this range.</div></div></section>
+          </div>
+          <div class="attendance-insight-leaders">
+            <div class="panel-head"><div><h4>Most active members</h4><p>Ranked by active attendance records in this range</p></div></div>
+            <div class="table-wrap"><table><thead><tr><th>RANK</th><th>MEMBER DISCORD ID</th><th class="right">ATTENDANCE</th></tr></thead><tbody id="attendanceTopMembers"><tr><td colspan="3" class="empty-cell">No ranking loaded.</td></tr></tbody></table></div>
+          </div>
+          <p class="attendance-insight-footnote">Analytics count active attendance records only. Removed records remain available in the ledger below.</p>
+        </article>
         <article class="panel attendance-register-panel">
           <nav class="attendance-status-tabs" aria-label="Attendance record status">
           <select id="attendanceStatusFilter" hidden><option value="ACTIVE">Active</option><option value="INACTIVE">Removed</option><option value="ANY">All</option></select>
