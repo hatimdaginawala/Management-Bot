@@ -47,6 +47,15 @@ async function routeToHandler(interaction, action, ctx) {
 }
 
 function runDirect(interaction, action, ctx) {
+  if (action.module === 'blacklist') {
+    return interaction.reply({
+      embeds: [errorEmbed({
+        title: 'Use the Blacklist Command',
+        description: 'Manage entries with `/blacklist add`, `/blacklist remove`, and `/blacklist list`.',
+      })],
+      flags: MessageFlags.Ephemeral,
+    });
+  }
   return ephemeralError(interaction, 'Direct actions are not implemented yet.');
 }
 
