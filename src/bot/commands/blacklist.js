@@ -56,7 +56,7 @@ export async function execute(interaction) {
     const target = interaction.options.getUser('user', true);
     const reason = interaction.options.getString('reason');
     await blacklistService.remove({ discordId: target.id, actorId: interaction.user.id, reason });
-    return interaction.reply({
+    return respond(interaction, {
       embeds: [successEmbed({ title: 'Blacklist Entry Removed', description: '<@' + target.id + '> can access commands again, subject to normal permissions.' })],
       flags: MessageFlags.Ephemeral,
     });
