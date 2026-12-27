@@ -51,7 +51,7 @@ router.patch('/roles/:key', requireDashboardPermission('roles.edit'), asyncHandl
 router.post('/roles/assign', requireDashboardPermission('roles.assign'), asyncHandler(ctrl.assignRole));
 router.post('/roles/remove', requireDashboardPermission('roles.assign'), asyncHandler(ctrl.removeRole));
 
-// Removal request review
+// Global blacklist administration\nrouter.get('/blacklist', requireDashboardPermission('blacklist.manage'), asyncHandler(ctrl.blacklist));\nrouter.post('/blacklist', requireDashboardPermission('blacklist.manage'), asyncHandler(ctrl.addBlacklist));\nrouter.delete('/blacklist/:discordId', requireDashboardPermission('blacklist.manage'), asyncHandler(ctrl.removeBlacklist));\n\n// Removal request review
 router.get('/removals', requireDashboardPermission('removal.view'), asyncHandler(ctrl.removalRequests));
 router.post('/removals/:id/approve', requireDashboardPermission('removal.approve'), asyncHandler(ctrl.approveRemovalRequest));
 router.post('/removals/:id/dismiss', requireDashboardPermission('removal.dismiss'), asyncHandler(ctrl.dismissRemovalRequest));
