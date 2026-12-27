@@ -3,6 +3,7 @@
 import { MessageFlags } from 'discord.js';
 import * as userRepo from '../db/repositories/user.repository.js';
 import * as permissionService from '../services/permission.service.js';
+import * as blacklistService from '../services/blacklist.service.js';
 import { errorEmbed } from './embedBuilders.js';
 import logger from '../config/logger.js';
 
@@ -15,6 +16,31 @@ export async function guard(interaction, meta, handler) {
     await safeReply(interaction, errorEmbed({
       title: 'Interaction Error',
       description: 'Could not identify your Discord account.',
+    }));
+    return;
+  }
+
+  // Enforce the global blacklist before user creation, linking, status checks, or RBAC.
+  // Fail closed if the blacklist cannot be verified.
+  try {
+    const entry = await blacklistService.isBlacklisted(discordId);
+    if (entry) {
+      await safeReply(interaction, errorEmbed({
+        title: 'Access Denied — Blacklisted',
+        description: 'You are blacklisted and cannot access any commands, contact High Command for a resolution.',
+        fields: [{ name: 'Reason', value: entry.reason || 'No reason provided.' }],
+      }));
+      logger.warn(
+        { discordId, command: interaction.commandName, customId: interaction.customId },
+        'Blacklisted user attempted interaction'
+      );
+      return;
+    }
+  } catch (err) {
+    logger.error({ err: err.message, discordId }, 'Blacklist lookup failed; failing closed');
+    await safeReply(interaction, errorEmbed({
+      title: 'Access Temporarily Unavailable',
+      description: 'Your access could not be verified. Please try again later or contact High Command.',
     }));
     return;
   }
