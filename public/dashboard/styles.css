@@ -870,3 +870,41 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .attendance-insight-footnote{margin:10px 0 0;color:var(--muted,#a8a3aa);font-size:10px}
 @media(max-width:900px){.attendance-insights-head{align-items:stretch;flex-direction:column}.attendance-insight-grid{grid-template-columns:1fr}}
 @media(max-width:560px){.attendance-insight-kpis{grid-template-columns:1fr}.attendance-insights-range{display:grid;grid-template-columns:1fr 1fr}.attendance-insights-range label input{min-width:0;width:100%}.attendance-insights-range button{grid-column:1/-1}}
+
+/* Account settings workspace */
+.settings-side-label{margin-top:18px}
+.settings-layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(300px,.85fr);gap:14px;align-items:start}
+.settings-layout>.panel{padding:20px;min-width:0}
+.settings-profile-card{grid-row:span 2}
+.settings-card-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:18px}
+.settings-card-heading h3,.settings-about-card h3{margin:5px 0 4px;font-size:17px}
+.settings-card-heading p,.settings-about-card>p{margin:0;color:var(--muted);font-size:11px;line-height:1.65}
+.settings-verified,.settings-session-state{display:inline-flex;align-items:center;gap:6px;padding:6px 8px;border:1px solid rgba(105,185,149,.24);border-radius:6px;color:#8bc9aa;font-size:9px;font-weight:800;letter-spacing:.07em;white-space:nowrap}
+.settings-verified i,.settings-session-state i{width:6px;height:6px;border-radius:50%;background:var(--green)}
+.settings-identity{display:flex;align-items:center;gap:13px;padding:15px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.018)}
+.settings-avatar{display:grid;place-items:center;width:43px;height:43px;border-radius:50%;background:linear-gradient(145deg,#8e2029,#342027);color:#fff;font:700 17px "Space Grotesk"}
+.settings-identity strong,.settings-identity span{display:block}
+.settings-identity strong{font-size:14px}
+.settings-identity span{margin-top:4px;color:var(--muted);font-size:11px}
+.settings-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px 14px;margin:20px 0 0}
+.settings-detail-grid>div{min-width:0}
+.settings-detail-grid dt,.settings-about-meta span{margin-bottom:6px;color:var(--muted);font-size:9px;font-weight:800;letter-spacing:.09em}
+.settings-detail-grid dd{margin:0;color:var(--text);font-size:12px;overflow-wrap:anywhere}
+.settings-detail-wide{grid-column:1/-1}
+.settings-toggle-row{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:15px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);cursor:pointer}
+.settings-toggle-row strong,.settings-toggle-row small{display:block}
+.settings-toggle-row strong{font-size:12px}
+.settings-toggle-row small,.settings-security-actions small{margin-top:5px;color:var(--muted);font-size:10px;line-height:1.5}
+.settings-toggle-row input{width:18px;height:18px;accent-color:var(--red2);flex:0 0 auto}
+.settings-preference-note{margin:11px 0 0;color:var(--muted);font-size:10px}
+.settings-security-actions{display:flex;align-items:center;justify-content:space-between;gap:15px;padding-top:14px;border-top:1px solid var(--line)}
+.settings-security-actions strong,.settings-security-actions small{display:block}
+.settings-security-actions strong{font-size:12px}
+.btn-danger{border-color:rgba(211,74,79,.45);background:rgba(165,28,37,.12);color:#f0a0a2}
+.btn-danger:hover{border-color:var(--red2);background:rgba(165,28,37,.24)}
+.settings-about-meta{display:grid;grid-template-columns:130px 1fr;gap:10px 12px;margin-top:17px;padding-top:14px;border-top:1px solid var(--line);font-size:10px}
+.settings-about-meta span{margin:0}
+.settings-about-meta strong{font-size:10px;font-weight:600}
+.settings-compact .table-wrap td,.settings-compact .table-wrap th{padding-top:7px;padding-bottom:7px}
+@media(max-width:950px){.settings-layout{grid-template-columns:1fr}.settings-profile-card{grid-row:auto}}
+@media(max-width:560px){.settings-layout>.panel{padding:15px}.settings-card-heading{flex-direction:column}.settings-detail-grid{grid-template-columns:1fr}.settings-detail-wide{grid-column:auto}.settings-security-actions{align-items:stretch;flex-direction:column}.settings-security-actions button{width:100%}}
