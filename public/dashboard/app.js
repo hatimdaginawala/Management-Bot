@@ -398,7 +398,7 @@ function renderBlacklist(){
 async function submitBlacklistEntry(e){
   e.preventDefault();
   const discordId=$('blacklistDiscordId').value.trim(),reason=$('blacklistReason').value.trim();
-  if(!/^\\d{17,20}$/.test(discordId)){ $('blacklistFormStatus').textContent='Enter a valid 17–20 digit Discord ID.';return; }
+  if(!/^\d{17,20}$/.test(discordId)){ $('blacklistFormStatus').textContent='Enter a valid 17–20 digit Discord ID.';return; }
   $('blacklistAddSubmit').disabled=true;$('blacklistFormStatus').textContent='Adding blacklist entry…';
   try{
     await api('/blacklist',{method:'POST',body:JSON.stringify({discordId,discordUsername:$('blacklistUsername').value.trim()||null,reason})});
