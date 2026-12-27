@@ -55,6 +55,21 @@ export function createApp() {
 
   app.use(requestLogger);
 
+  // Dashboard and API responses contain session-specific/dynamic data. Never let
+  // conditional requests turn these JSON responses into body-less 304 responses.
+  app.use((req, res, next) => {
+    if (req.path === '/auth/me' || req.path.startsWith('/api/')) {
+      res.set({
+        'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
+        Pragma: 'no-cache',
+        Expires: '0',
+      });
+      delete req.headers['if-none-match'];
+      delete req.headers['if-modified-since'];
+    }
+    next();
+  });
+
   app.use('/', routes);
 
   app.use(notFound);
