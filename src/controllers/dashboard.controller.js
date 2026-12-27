@@ -14,7 +14,32 @@ import * as removalRequestService from '../services/removalRequest.service.js';
 import * as eventService from '../services/event.service.js';
 import * as eventTypeService from '../services/eventType.service.js';
 import * as blacklistService from '../services/blacklist.service.js';
+import * as settingsService from '../services/settings.service.js';
+import { SETTINGS_META, SETTINGS_GROUPS } from '../constants/settingsMeta.js';
 import { NotFoundError } from '../utils/errors.js';
+
+
+export async function botSettings(req, res) {
+  const { rows } = await settingsService.describeSettings();
+  const settings = rows.map((row) => ({
+    ...row,
+    group: SETTINGS_META[row.path]?.group || row.path.split('.')[0],
+    label: SETTINGS_META[row.path]?.label || row.path,
+    format: SETTINGS_META[row.path]?.format || 'string',
+  }));
+  res.json({ success: true, data: { groups: SETTINGS_GROUPS, settings } });
+}
+export async function updateBotSettings(req, res) {
+  const actorId = req.dashboardAuth.session.discordId;
+  const result = await settingsService.setSettings(actorId, req.body?.patch, { reason: req.body?.reason || null });
+  res.json({ success: true, data: result });
+}
+export async function resetBotSetting(req, res) {
+  const actorId = req.dashboardAuth.session.discordId;
+  const path = req.body?.path;
+  const value = await settingsService.resetSetting(actorId, path, { reason: req.body?.reason || 'Reset from dashboard' });
+  res.json({ success: true, data: { path, value } });
+}
 
 export async function me(req, res) {
   const discordId = req.dashboardAuth.session.discordId;
