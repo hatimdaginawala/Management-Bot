@@ -27,6 +27,11 @@ export async function deployCommands() {
     'Registering slash commands'
   );
 
+  // This bot is guild-scoped. Remove stale global commands so Discord cannot
+  // invoke old global registrations that are absent from the local command map.
+  await rest.put(Routes.applicationCommands(config.discord.clientId), { body: [] });
+  logger.info('Cleared stale global slash command registrations');
+
   const data = await rest.put(
     Routes.applicationGuildCommands(
       config.discord.clientId,
@@ -35,7 +40,7 @@ export async function deployCommands() {
     { body }
   );
 
-  logger.info({ count: data.length }, 'Slash commands registered');
+  logger.info({ count: data.length, names: data.map((command) => command.name) }, 'Guild slash commands registered');
   return data;
 }
 
