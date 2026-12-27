@@ -28,7 +28,20 @@ export async function execute(interaction) {
       flags: MessageFlags.Ephemeral,
     });
     const reason = interaction.options.getString('reason', true);
-    await blacklistService.add({ discordId: target.id, discordUsername: target.username, reason, actorId: interaction.user.id });
+    try {
+      await blacklistService.add({ discordId: target.id, discordUsername: target.username, reason, actorId: interaction.user.id });
+    } catch (err) {
+      if (err.code === 'CONFLICT') {
+        return respond(interaction, {
+          embeds: [infoEmbed({
+            title: 'Already Blacklisted',
+            description: '<@' + target.id + '> already has an active blacklist entry. No changes were made.',
+          })],
+          flags: MessageFlags.Ephemeral,
+        });
+      }
+      throw err;
+    }
     return respond(interaction, {
       embeds: [successEmbed({
         title: 'User Blacklisted',
