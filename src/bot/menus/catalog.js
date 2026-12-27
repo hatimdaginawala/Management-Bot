@@ -31,6 +31,7 @@ export const CATALOG = Object.freeze({
         description: 'Use /blacklist add, remove, and list.',
         permission: 'blacklist.manage',
         mode: 'direct',
+        module: 'blacklist',
       },
     ],
   },
