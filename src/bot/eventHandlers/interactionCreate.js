@@ -10,8 +10,17 @@ export const name = 'interactionCreate';
 
 let booted = false;
 let bootPromise = null;
+// Discord can emit the same interaction through duplicate listener registration
+// during hot reloads or accidental double wiring. Process each object once.
+const handledInteractions = new WeakSet();
 
 export async function execute(interaction) {
+  if (handledInteractions.has(interaction)) {
+    logger.warn({ interactionId: interaction.id, command: interaction.commandName, customId: interaction.customId }, 'Duplicate interaction delivery ignored');
+    return;
+  }
+  handledInteractions.add(interaction);
+
   logger.info(
     {
       type: interaction.type,
@@ -101,17 +110,13 @@ export async function execute(interaction) {
     // Autocomplete interactions cannot be replied with embeds.
     if (!interaction.isAutocomplete()) {
       try {
-        if (!interaction.replied && !interaction.deferred) {
-          await interaction.reply({
-            embeds: [
-              errorEmbed({
-                title: 'Unexpected Error',
-                description: 'Something went wrong handling this interaction.',
-              }),
-            ],
-            flags: MessageFlags.Ephemeral,
-          });
-        }
+        await respondSafely(interaction, {
+          embeds: [errorEmbed({
+            title: 'Unexpected Error',
+            description: 'Something went wrong handling this interaction.',
+          })],
+          flags: MessageFlags.Ephemeral,
+        });
       } catch {
         // swallow
       }
@@ -158,7 +163,8 @@ async function handleAutocomplete(interaction) {
 async function handleSlash(interaction) {
   const command = getCommand(interaction.commandName);
   if (!command) {
-    return interaction.reply({
+    logger.error({ commandName: interaction.commandName }, 'Received a slash command that is absent from the local command registry');
+    return respondSafely(interaction, {
       embeds: [
         errorEmbed({
           title: 'Unknown Command',
@@ -205,4 +211,19 @@ async function handleSelect(interaction) {
   await guard(interaction, handler.meta, async (ctx) => {
     await handler.execute(interaction, ctx);
   });
+}
+async function respondSafely(interaction, payload) {
+  if (!interaction?.isRepliable?.()) return;
+  try {
+    if (interaction.deferred) return await interaction.editReply({ content: payload.content, embeds: payload.embeds, components: payload.components, allowedMentions: payload.allowedMentions });
+    if (interaction.replied) return await interaction.followUp(payload);
+    return await interaction.reply(payload);
+  } catch (err) {
+    // Discord may have accepted an acknowledgement while the local request timed out.
+    if (err?.code === 40060 || interaction.replied || interaction.deferred) {
+      logger.debug({ interactionId: interaction.id, err: err.message }, 'Interaction was already acknowledged');
+      return;
+    }
+    throw err;
+  }
 }
