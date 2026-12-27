@@ -27,6 +27,7 @@ export const PERMISSION_CATEGORIES = Object.freeze({
   SETTINGS: 'settings',
   AUDIT: 'audit',
   ROBLOX: 'roblox',
+  BLACKLIST: 'blacklist',
 });
 
 /**
@@ -104,6 +105,9 @@ export const PERMISSIONS = Object.freeze([
   // ---------- audit ----------
   { key: 'audit.view',        category: PERMISSION_CATEGORIES.AUDIT, label: 'View audit logs', description: 'View the audit log.' },
 
+  // ---------- blacklist ----------
+  { key: 'blacklist.manage', category: PERMISSION_CATEGORIES.BLACKLIST, label: 'Manage blacklist', description: 'Add, remove, and view blacklist entries.' },
+
   // ---------- roblox ----------
   { key: 'roblox.view',       category: PERMISSION_CATEGORIES.ROBLOX, label: 'View Roblox data', description: 'View Roblox sync results and rank info.' },
   { key: 'roblox.sync',       category: PERMISSION_CATEGORIES.ROBLOX, label: 'Run Roblox sync', description: 'Trigger manual Roblox group sync.' },
@@ -132,6 +136,7 @@ export const PERMISSION_WILDCARDS = Object.freeze({
   SETTINGS_ALL: 'settings.*',
   AUDIT_ALL: 'audit.*',
   ROBLOX_ALL: 'roblox.*',
+  BLACKLIST_ALL: 'blacklist.*',
 });
 
 /** Flat array of every explicit permission key. */
