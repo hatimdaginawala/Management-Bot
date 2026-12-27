@@ -4,6 +4,7 @@ import { loadInteractionHandlers, findButton, findModal, findSelect } from '../i
 import { guard } from '../permissionGuard.js';
 import { errorEmbed } from '../embedBuilders.js';
 import logger from '../../config/logger.js';
+import * as blacklistService from '../../services/blacklist.service.js';
 
 export const name = 'interactionCreate';
 
@@ -108,6 +109,15 @@ export async function execute(interaction) {
 }
 
 async function handleAutocomplete(interaction) {
+  try {
+    if (await blacklistService.isBlacklisted(interaction.user?.id)) {
+      return interaction.respond([]);
+    }
+  } catch (err) {
+    logger.error({ err: err.message, discordId: interaction.user?.id }, 'Blacklist check failed during autocomplete');
+    return interaction.respond([]);
+  }
+
   const command = getCommand(interaction.commandName);
   if (!command || typeof command.autocomplete !== 'function') {
     // Empty response is the correct way to say "no suggestions".

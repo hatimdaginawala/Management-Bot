@@ -20,6 +20,22 @@
  */
 
 export const CATALOG = Object.freeze({
+  blacklist: {
+    label: 'Blacklist',
+    emoji: '⛔',
+    description: 'Control access to every bot command.',
+    actions: [
+      {
+        key: 'manage',
+        label: 'Manage Blacklist',
+        description: 'Use /blacklist add, remove, and list.',
+        permission: 'blacklist.manage',
+        mode: 'direct',
+        module: 'blacklist',
+      },
+    ],
+  },
+
   // ============================================================
   //  EVENTS
   // ============================================================
