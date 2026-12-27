@@ -16,7 +16,9 @@ function validateReason(reason) {
 }
 
 export async function isBlacklisted(discordId) {
-  return blacklistRepo.findActiveByDiscordId(validateDiscordId(discordId));
+  const id = String(discordId ?? '').trim();
+  if (!id) return null;
+  return blacklistRepo.findActiveByDiscordId(id);
 }
 
 export async function add({ discordId, discordUsername = null, reason, actorId }) {
