@@ -1,8 +1,8 @@
 // src/bot/permissionGuard.js
-
 import { MessageFlags } from 'discord.js';
 import * as userRepo from '../db/repositories/user.repository.js';
 import * as permissionService from '../services/permission.service.js';
+import * as blacklistService from '../services/blacklist.service.js';
 import { errorEmbed } from './embedBuilders.js';
 import logger from '../config/logger.js';
 
@@ -12,35 +12,40 @@ const MAX_COOLDOWN_MS = 60 * 1000;
 export async function guard(interaction, meta, handler) {
   const discordId = interaction.user?.id;
   if (!discordId) {
+    await safeReply(interaction, errorEmbed({ title: 'Interaction Error', description: 'Could not identify your Discord account.' }));
+    return;
+  }
+
+  // Blacklist is checked before user creation, linking, status and RBAC.
+  // All slash commands and component interactions pass through this guard.
+  try {
+    const entry = await blacklistService.isBlacklisted(discordId);
+    if (entry) {
+      await safeReply(interaction, errorEmbed({
+        title: 'Access Denied — Blacklisted',
+        description: 'You are blacklisted and cannot access any commands, contact High Command for a resolution.',
+        fields: [{ name: 'Reason', value: entry.reason || 'No reason provided.' }],
+      }));
+      logger.warn({ discordId, command: interaction.commandName, customId: interaction.customId }, 'Blacklisted user attempted interaction');
+      return;
+    }
+  } catch (err) {
+    logger.error({ err: err.message, discordId }, 'Blacklist lookup failed; failing closed');
     await safeReply(interaction, errorEmbed({
-      title: 'Interaction Error',
-      description: 'Could not identify your Discord account.',
+      title: 'Access Temporarily Unavailable',
+      description: 'Your access could not be verified. Please try again later or contact High Command.',
     }));
     return;
   }
 
   let user = await userRepo.findByDiscordId(discordId);
-
-  // Auto-create a User row on first interaction.
   if (!user) {
     try {
-      user = await userRepo.create({
-        discordId,
-        discordUsername: interaction.user.username,
-        status: 'UNVERIFIED',
-      });
-      logger.info(
-        { discordId, username: interaction.user.username },
-        'Auto-created User row'
-      );
+      user = await userRepo.create({ discordId, discordUsername: interaction.user.username, status: 'UNVERIFIED' });
+      logger.info({ discordId, username: interaction.user.username }, 'Auto-created User row');
     } catch (err) {
       user = await userRepo.findByDiscordId(discordId);
-      if (!user) {
-        logger.warn(
-          { err: err.message, discordId },
-          'Could not auto-create user row'
-        );
-      }
+      if (!user) logger.warn({ err: err.message, discordId }, 'Could not auto-create user row');
     }
   }
 
@@ -51,7 +56,6 @@ export async function guard(interaction, meta, handler) {
     }));
     return;
   }
-
   if (user && user.status === 'SUSPENDED') {
     await safeReply(interaction, errorEmbed({
       title: 'Account Suspended',
@@ -60,35 +64,18 @@ export async function guard(interaction, meta, handler) {
     return;
   }
 
-  // ------------------------------------------------------------------
-  // Resolve the user's effective permissions ONCE per interaction.
-  // The `permissions` Set is shared with every downstream handler via ctx.
-  // ------------------------------------------------------------------
   let permissions = new Set();
   if (user) {
-    try {
-      permissions = await permissionService.getEffectivePermissions(user.id);
-    } catch (err) {
-      logger.warn(
-        { err: err.message, discordId },
-        'Could not resolve effective permissions — falling back to empty set'
-      );
+    try { permissions = await permissionService.getEffectivePermissions(user.id); }
+    catch (err) {
+      logger.warn({ err: err.message, discordId }, 'Could not resolve effective permissions — falling back to empty set');
     }
   }
 
-  // Legacy meta.permission check (still supported).
-  if (meta?.permission) {
-    if (!user || !permissions.has(meta.permission)) {
-      logger.debug(
-        { discordId, permission: meta.permission, command: interaction.commandName ?? interaction.customId },
-        'Permission denied'
-      );
-      await safeReply(interaction, errorEmbed({
-        title: 'Permission Denied',
-        description: 'You do not have permission to perform this action.',
-      }));
-      return;
-    }
+  if (meta?.permission && (!user || !permissions.has(meta.permission))) {
+    logger.debug({ discordId, permission: meta.permission, command: interaction.commandName ?? interaction.customId }, 'Permission denied');
+    await safeReply(interaction, errorEmbed({ title: 'Permission Denied', description: 'You do not have permission to perform this action.' }));
+    return;
   }
 
   const cooldownSeconds = Number(meta?.cooldownSeconds) || 0;
@@ -98,11 +85,7 @@ export async function guard(interaction, meta, handler) {
     const last = userCooldowns.get(key) ?? 0;
     const wait = last + cooldownSeconds * 1000 - Date.now();
     if (wait > 0) {
-      const secs = Math.ceil(wait / 1000);
-      await safeReply(interaction, errorEmbed({
-        title: 'Slow Down',
-        description: 'Please wait ' + secs + 's before running this command again.',
-      }));
+      await safeReply(interaction, errorEmbed({ title: 'Slow Down', description: 'Please wait ' + Math.ceil(wait / 1000) + 's before running this command again.' }));
       return;
     }
     userCooldowns.set(key, Date.now());
@@ -110,42 +93,24 @@ export async function guard(interaction, meta, handler) {
   }
 
   try {
-    await handler({
-      user,
-      permissions,
-      hasPermission: (key) => permissions.has(key),
-    });
+    await handler({ user, permissions, hasPermission: (key) => permissions.has(key) });
   } catch (err) {
-    logger.error(
-      {
-        err: err.message,
-        stack: err.stack,
-        code: err.code,
-        command: interaction.commandName ?? interaction.customId,
-        discordId,
-      },
-      'Interaction handler failed'
-    );
+    logger.error({
+      err: err.message, stack: err.stack, code: err.code,
+      command: interaction.commandName ?? interaction.customId, discordId,
+    }, 'Interaction handler failed');
 
     const isOperational = err.isOperational === true;
-
     if (!isOperational && interaction.client) {
       const { reportError } = await import('./utils/errorReporter.js');
       await reportError(interaction.client, err, {
-        source: 'interaction',
-        command: interaction.commandName,
-        customId: interaction.customId,
-        userId: discordId,
+        source: 'interaction', command: interaction.commandName,
+        customId: interaction.customId, userId: discordId,
       });
     }
-
-    const description = isOperational
-      ? err.message
-      : 'An unexpected error occurred. Please try again or contact an administrator.';
-
     await safeReply(interaction, errorEmbed({
       title: 'Command Failed',
-      description,
+      description: isOperational ? err.message : 'An unexpected error occurred. Please try again or contact an administrator.',
     }));
   }
 }
@@ -153,22 +118,13 @@ export async function guard(interaction, meta, handler) {
 async function safeReply(interaction, embed) {
   try {
     const payload = { embeds: [embed], flags: MessageFlags.Ephemeral };
-    if (interaction.deferred && !interaction.replied) {
-      await interaction.editReply({ embeds: [embed] });
-    } else if (interaction.replied) {
-      await interaction.followUp(payload);
-    } else {
-      await interaction.reply(payload);
-    }
+    if (interaction.deferred && !interaction.replied) await interaction.editReply({ embeds: [embed] });
+    else if (interaction.replied) await interaction.followUp(payload);
+    else await interaction.reply(payload);
   } catch (err) {
     logger.debug({ err: err.message }, 'safeReply failed');
   }
 }
 
-export function _resetCooldowns() {
-  cooldowns.clear();
-}
-
-export function _getCooldowns() {
-  return cooldowns;
-}
+export function _resetCooldowns() { cooldowns.clear(); }
+export function _getCooldowns() { return cooldowns; }
