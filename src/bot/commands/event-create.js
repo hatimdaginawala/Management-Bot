@@ -30,7 +30,7 @@ export const data = new SlashCommandBuilder()
   .addStringOption((opt) =>
     opt
       .setName('attendees')
-      .setDescription('Discord mentions, Discord IDs, or Roblox usernames — comma or space separated')
+      .setDescription('Discord mentions ONLY nothing else will be credited and your event will be rejected.')
       .setRequired(true)
       .setMaxLength(2000)
   )
