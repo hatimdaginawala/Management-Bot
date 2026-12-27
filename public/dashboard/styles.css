@@ -908,3 +908,32 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .settings-compact .table-wrap td,.settings-compact .table-wrap th{padding-top:7px;padding-bottom:7px}
 @media(max-width:950px){.settings-layout{grid-template-columns:1fr}.settings-profile-card{grid-row:auto}}
 @media(max-width:560px){.settings-layout>.panel{padding:15px}.settings-card-heading{flex-direction:column}.settings-detail-grid{grid-template-columns:1fr}.settings-detail-wide{grid-column:auto}.settings-security-actions{align-items:stretch;flex-direction:column}.settings-security-actions button{width:100%}}
+
+.sidebar{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#49434a #151519}
+.sidebar::-webkit-scrollbar{width:6px}.sidebar::-webkit-scrollbar-thumb{background:#49434a;border-radius:8px}
+.sidebar .brand,.sidebar .side-label,.sidebar .nav,.sidebar .sidebar-foot{flex:0 0 auto}
+.sidebar .sidebar-foot{padding-bottom:8px}
+.settings-overview-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;align-items:center;gap:12px;margin-bottom:13px}
+.settings-overview-strip>div{padding:13px 15px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.018)}
+.settings-overview-strip span{display:block;color:var(--muted);font-size:9px;font-weight:800;letter-spacing:.09em}
+.settings-overview-strip strong{display:block;margin-top:6px;font:700 20px "Space Grotesk"}
+.settings-notice{margin-bottom:13px;padding:11px 14px;border:1px solid rgba(201,165,106,.2);border-radius:8px;background:rgba(201,165,106,.06);color:#d9c2a4;font-size:11px}
+.bot-settings-layout{display:grid;grid-template-columns:210px minmax(0,1fr);gap:14px;align-items:start}
+.bot-settings-groups{position:sticky;top:14px;display:grid;gap:5px;padding:9px;border:1px solid var(--line);border-radius:11px;background:var(--surface)}
+.bot-settings-group{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;padding:11px 10px;border:1px solid transparent;border-radius:7px;background:transparent;color:var(--muted);text-align:left;cursor:pointer}
+.bot-settings-group span{font-size:11px;font-weight:700}.bot-settings-group small{font-size:9px;color:var(--muted)}
+.bot-settings-group:hover,.bot-settings-group.active{border-color:rgba(211,74,79,.25);background:rgba(165,28,37,.12);color:var(--text)}
+.bot-settings-content{min-width:0}.bot-settings-group-panel{display:none;padding:0;overflow:hidden}.bot-settings-group-panel.active{display:block}
+.bot-settings-panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px 20px;border-bottom:1px solid var(--line)}
+.bot-settings-panel-head h3{margin:5px 0 3px;font-size:17px}.bot-settings-panel-head p{margin:0;color:var(--muted);font-size:10px}
+.bot-setting-list{padding:0 18px}.bot-setting-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(190px,.7fr);gap:18px;align-items:center;padding:17px 2px;border-bottom:1px solid var(--line)}
+.bot-setting-row:last-child{border-bottom:0}.bot-setting-description strong{font-size:12px}
+.bot-setting-description p{margin:5px 0;color:var(--muted);font-size:10px;line-height:1.5}
+.bot-setting-description code{display:inline-block;color:#c9a56a;font-size:9px;overflow-wrap:anywhere}
+.bot-setting-current{display:block;margin-top:7px;color:#aaa5ad;font-size:9px}
+.bot-setting-control{display:grid;gap:8px;min-width:0}.bot-setting-input{width:100%;min-width:0;padding:9px 10px;border:1px solid var(--line);border-radius:7px;background:#121217;color:var(--text);font:11px "DM Sans",sans-serif}
+.bot-setting-actions{display:flex;justify-content:flex-end;gap:6px}.bot-setting-switch{display:flex;align-items:center;gap:9px;min-height:32px;cursor:pointer}
+.bot-setting-switch input{width:17px;height:17px;accent-color:var(--red2)}.bot-setting-switch b{font-size:10px;color:var(--muted)}
+.settings-empty{padding:22px}.settings-empty h3{margin:0 0 6px}.settings-empty p{color:var(--muted);font-size:11px}
+@media(max-width:1000px){.settings-overview-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.bot-settings-layout{grid-template-columns:1fr}.bot-settings-groups{position:static;display:flex;overflow-x:auto}.bot-settings-group{min-width:125px;flex:0 0 auto;display:grid;gap:4px}}
+@media(max-width:650px){.settings-overview-strip{grid-template-columns:1fr 1fr}.settings-overview-strip>button{grid-column:1/-1}.bot-setting-row{grid-template-columns:1fr;gap:10px}.bot-setting-actions{justify-content:flex-start}.bot-settings-panel-head{padding:15px}.bot-setting-list{padding:0 14px}}
