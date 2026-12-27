@@ -51,6 +51,11 @@ router.patch('/roles/:key', requireDashboardPermission('roles.edit'), asyncHandl
 router.post('/roles/assign', requireDashboardPermission('roles.assign'), asyncHandler(ctrl.assignRole));
 router.post('/roles/remove', requireDashboardPermission('roles.assign'), asyncHandler(ctrl.removeRole));
 
+// Bot-wide configuration. Mutations use the authenticated Discord session.
+router.get('/settings', requireDashboardPermission('settings.view'), asyncHandler(ctrl.botSettings));
+router.patch('/settings', requireDashboardPermission('settings.manage'), asyncHandler(ctrl.updateBotSettings));
+router.post('/settings/reset', requireDashboardPermission('settings.manage'), asyncHandler(ctrl.resetBotSetting));
+
 // Global blacklist administration
 router.get('/blacklist', requireDashboardPermission('blacklist.manage'), asyncHandler(ctrl.blacklist));
 router.post('/blacklist', requireDashboardPermission('blacklist.manage'), asyncHandler(ctrl.addBlacklist));
