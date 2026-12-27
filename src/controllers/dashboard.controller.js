@@ -12,7 +12,8 @@ import * as roleService from '../services/role.service.js';
 import * as permissionRepo from '../db/repositories/permission.repository.js';
 import * as removalRequestService from '../services/removalRequest.service.js';
 import * as eventService from '../services/event.service.js';
-import * as eventTypeService from '../services/eventType.service.js';\nimport * as blacklistService from '../services/blacklist.service.js';
+import * as eventTypeService from '../services/eventType.service.js';
+import * as blacklistService from '../services/blacklist.service.js';
 import { NotFoundError } from '../utils/errors.js';
 
 export async function me(req, res) {
