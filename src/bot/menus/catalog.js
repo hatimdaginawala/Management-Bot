@@ -848,6 +848,25 @@ export const CATALOG = Object.freeze({
   },
 
   // ============================================================
+  //  BLACKLIST
+  // ============================================================
+  blacklist: {
+    label: 'Blacklist',
+    emoji: '⛔',
+    description: 'Manage users who are denied access to bot commands.',
+    actions: [
+      {
+        key: 'manage',
+        label: 'Manage Blacklist',
+        description: 'Use the blacklist slash command to manage entries.',
+        permission: 'blacklist.manage',
+        mode: 'direct',
+        module: 'blacklist',
+      },
+    ],
+  },
+
+  // ============================================================
   //  AUDIT
   // ============================================================
   audit: {
