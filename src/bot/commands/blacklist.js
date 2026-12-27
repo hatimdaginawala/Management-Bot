@@ -29,7 +29,7 @@ export async function execute(interaction) {
     });
     const reason = interaction.options.getString('reason', true);
     await blacklistService.add({ discordId: target.id, discordUsername: target.username, reason, actorId: interaction.user.id });
-    return interaction.reply({
+    return respond(interaction, {
       embeds: [successEmbed({
         title: 'User Blacklisted',
         description: '<@' + target.id + '> has been denied access to all bot commands.',
@@ -50,7 +50,7 @@ export async function execute(interaction) {
   }
 
   const entries = await blacklistService.list();
-  if (!entries.length) return interaction.reply({
+  if (!entries.length) return respond(interaction, {
     embeds: [infoEmbed({ title: 'Blacklist', description: 'There are no active blacklist entries.' })],
     flags: MessageFlags.Ephemeral,
   });
@@ -67,7 +67,7 @@ export async function execute(interaction) {
     else current = next;
   }
   if (current) chunks.push(current);
-  return interaction.reply({
+  return respond(interaction, {
     embeds: chunks.slice(0, 5).map((description, index) => infoEmbed({
       title: index === 0 ? 'Active Blacklist (' + entries.length + ')' : 'Active Blacklist (continued)',
       description,
