@@ -12,7 +12,7 @@ import * as roleService from '../services/role.service.js';
 import * as permissionRepo from '../db/repositories/permission.repository.js';
 import * as removalRequestService from '../services/removalRequest.service.js';
 import * as eventService from '../services/event.service.js';
-import * as eventTypeService from '../services/eventType.service.js';
+import * as eventTypeService from '../services/eventType.service.js';\nimport * as blacklistService from '../services/blacklist.service.js';
 import { NotFoundError } from '../utils/errors.js';
 
 export async function me(req, res) {
@@ -373,4 +373,28 @@ export async function dismissRemovalRequest(req, res) {
 export async function permissionCatalogue(req, res) {
   const permissions = await permissionRepo.list();
   res.json({ success: true, data: { permissions } });
+}
+
+ 
+// Global blacklist administration. Actor identity is derived from the authenticated Discord session.
+export async function blacklist(req, res) {
+  const items = await blacklistService.list();
+  res.json({ success: true, data: items });
+}
+export async function addBlacklist(req, res) {
+  const result = await blacklistService.add({
+    discordId: req.body.discordId,
+    discordUsername: req.body.discordUsername || null,
+    reason: req.body.reason,
+    actorId: req.dashboardAuth.session.discordId,
+  });
+  res.status(201).json({ success: true, data: result });
+}
+export async function removeBlacklist(req, res) {
+  const result = await blacklistService.remove({
+    discordId: req.params.discordId,
+    actorId: req.dashboardAuth.session.discordId,
+    reason: req.body.reason || null,
+  });
+  res.json({ success: true, data: result });
 }
