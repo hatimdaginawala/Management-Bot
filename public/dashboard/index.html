@@ -416,37 +416,15 @@
       </section>
       <section class="section-block" id="auditSection"><div class="section-heading"><div><div class="eyebrow">GOVERNANCE</div><h2>Recent audit activity</h2></div><span class="section-note">Authorised administrators</span></div><article class="panel"><div class="table-wrap"><table><thead><tr><th>DATE</th><th>ACTOR</th><th>ACTION</th><th>CATEGORY</th></tr></thead><tbody id="auditTable"><tr><td colspan="4" class="empty-cell">Audit access requires permission.</td></tr></tbody></table></div></article></section>
       <section class="section-block settings-page" id="settings" style="display:none">
-        <div class="section-heading"><div><div class="eyebrow">ACCOUNT & PREFERENCES</div><h2>Settings</h2><p class="section-intro">Manage your dashboard preferences and review the identity connected to this session.</p></div><span class="section-note">PERSONAL SETTINGS</span></div>
-        <div class="settings-layout">
-          <article class="panel settings-profile-card">
-            <div class="settings-card-heading"><div><div class="eyebrow">CONNECTED ACCOUNT</div><h3>Discord identity</h3><p>Your verified Discord account and linked personnel record.</p></div><span class="settings-verified"><i></i> VERIFIED</span></div>
-            <div class="settings-identity">
-              <div class="settings-avatar" id="settingsAvatar">24</div>
-              <div><strong id="settingsDiscordName">Loading account…</strong><span id="settingsDiscordTag">Discord account</span></div>
-            </div>
-            <dl class="settings-detail-grid">
-              <div><dt>DISCORD USER ID</dt><dd id="settingsDiscordId">—</dd></div>
-              <div><dt>MEMBER STATUS</dt><dd id="settingsMemberStatus">—</dd></div>
-              <div><dt>ROBLOX USERNAME</dt><dd id="settingsRobloxUsername">—</dd></div>
-              <div><dt>ROBLOX RANK</dt><dd id="settingsRobloxRank">—</dd></div>
-              <div class="settings-detail-wide"><dt>ASSIGNED MANAGEMENT ROLES</dt><dd id="settingsRoles">—</dd></div>
-            </dl>
-          </article>
-          <article class="panel settings-preferences-card">
-            <div class="settings-card-heading"><div><div class="eyebrow">INTERFACE</div><h3>Display preferences</h3><p>Adjust how information is presented in this browser.</p></div></div>
-            <label class="settings-toggle-row" for="settingsCompactMode"><span><strong>Compact data tables</strong><small>Reduce row spacing in registers and tables to show more records at once.</small></span><input type="checkbox" id="settingsCompactMode"><i aria-hidden="true"></i></label>
-            <p class="settings-preference-note" id="settingsPreferenceStatus" role="status">Preferences are saved in this browser.</p>
-          </article>
-          <article class="panel settings-security-card">
-            <div class="settings-card-heading"><div><div class="eyebrow">SESSION SECURITY</div><h3>Sign-in session</h3><p>This dashboard uses your Discord-verified session. Signing out ends access on this browser.</p></div><span class="settings-session-state"><i></i> ACTIVE SESSION</span></div>
-            <div class="settings-security-actions"><div><strong>End this session</strong><small>You will need to authenticate with Discord again to return to the dashboard.</small></div><button type="button" class="btn btn-danger" id="settingsSignOut">Sign out</button></div>
-          </article>
-          <article class="panel settings-about-card">
-            <div class="eyebrow">SYSTEM INFORMATION</div><h3>24th Guard Rifles Management</h3>
-            <p>Official management interface for authorised personnel. Access to management modules is controlled by your assigned permissions.</p>
-            <div class="settings-about-meta"><span>AUTHENTICATION</span><strong>Discord OAuth2</strong><span>ACCESS CONTROL</span><strong>Role-based permissions</strong></div>
-          </article>
+        <div class="section-heading"><div><div class="eyebrow">BOT CONFIGURATION</div><h2>System settings</h2><p class="section-intro">Configure operational behaviour, channels, automation, reporting and verification for the 24th Guard Rifles bot.</p></div><span class="section-note">GLOBAL BOT SETTINGS</span></div>
+        <div class="settings-overview-strip">
+          <div><span>CONFIGURATION ITEMS</span><strong id="botSettingsCount">—</strong></div>
+          <div><span>SETTING GROUPS</span><strong id="botSettingsGroups">—</strong></div>
+          <div><span>CONFIGURATION ACCESS</span><strong id="botSettingsAccess">Checking…</strong></div>
+          <button type="button" class="btn btn-quiet btn-small" id="botSettingsReload">↻ Reload settings</button>
         </div>
+        <div class="settings-notice" id="botSettingsNotice" role="status">Loading bot configuration…</div>
+        <div class="bot-settings-layout"><aside class="bot-settings-groups" id="botSettingsGroupNav" aria-label="Setting categories"></aside><div class="bot-settings-content" id="botSettingsContent"><div class="panel settings-empty"><h3>Loading configuration</h3><p>Retrieving current bot settings.</p></div></div></div>
       </section>
       <footer><div class="footer-brand"><img src="./24th-logo.webp" alt=""> 24TH GUARD RIFLES</div><span>Management intelligence interface · <span id="footerYear"></span></span><span>Authorised personnel only</span></footer>
     </main>
