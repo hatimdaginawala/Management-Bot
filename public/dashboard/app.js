@@ -395,7 +395,7 @@ function renderBlacklist(){
   $('blacklistCount').textContent=rows.length+' matching entries · '+state.blacklistEntries.length+' active total';
   $('blacklistRows').innerHTML=rows.length?rows.map(x=>'<tr><td><strong class="record-primary">'+esc(x.discord_username||'Unknown user')+'</strong></td><td><code>'+esc(x.discord_id)+'</code></td><td>'+esc(x.reason||'—')+'</td><td>'+dateTimeFmt(x.created_at)+'</td><td><code>'+esc(x.added_by||'—')+'</code></td><td><button class="btn btn-danger btn-small" data-blacklist-remove="'+esc(x.discord_id)+'">Remove</button></td></tr>').join(''):'<tr><td colspan="6" class="empty-cell">'+(state.blacklistEntries.length?'No entries match this search.':'There are no active blacklist entries.')+'</td></tr>';
 }
-async async function submitBlacklistEntry(e){
+async function submitBlacklistEntry(e){
   e.preventDefault();
   const discordId=$('blacklistDiscordId').value.trim(),reason=$('blacklistReason').value.trim();
   if(!/^\d{17,20}$/.test(discordId)){ $('blacklistFormStatus').textContent='Enter a valid 17–20 digit Discord ID.';return; }
