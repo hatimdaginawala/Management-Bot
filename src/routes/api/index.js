@@ -16,8 +16,12 @@ import reports from './reports.routes.js';
 import settings from './settings.routes.js';
 import audit from './audit.routes.js';
 import sync from './sync.routes.js';
+import dashboard from '../dashboard.routes.js';
 
 const router = Router();
+
+// Dashboard routes use Discord session authentication instead of the shared API key.
+router.use('/dashboard', dashboard);
 
 router.use(apiKey);
 

@@ -3,6 +3,7 @@ import * as userRepo from '../db/repositories/user.repository.js';
 import * as roleAssignmentRepo from '../db/repositories/roleAssignment.repository.js';
 import * as strikeRepo from '../db/repositories/strike.repository.js';
 import * as settingsRepo from '../db/repositories/settings.repository.js';
+import * as notificationOutboxRepo from '../db/repositories/notificationOutbox.repository.js';
 import { audit } from '../utils/audit.js';
 import {
   ValidationError,
@@ -23,10 +24,11 @@ export async function createFromThreshold(user, { strikeCount, strikeThreshold }
   if (!user?.id) throw new ValidationError('createFromThreshold requires user.');
 
   const result = await db.transaction(async (trx) => {
+    await trx('users').where({ id: user.id }).forUpdate().first();
     const existing = await removalRepo.findPendingForUser(user.id, trx);
     if (existing) return { created: false, request: existing };
 
-    return removalRepo.ensurePending({
+    const ensured = await removalRepo.ensurePending({
       userId: user.id,
       discordId: user.discord_id,
       reason: 'THRESHOLD',
@@ -36,6 +38,7 @@ export async function createFromThreshold(user, { strikeCount, strikeThreshold }
         'Automatic removal request: reached ' + strikeCount +
         ' active strikes (threshold ' + strikeThreshold + ').',
     }, trx);
+    return { created: ensured.created, request: ensured.row };
   });
 
   if (result.created) {
@@ -72,6 +75,7 @@ export async function createManual(actorId, { targetDiscordId, description } = {
   }
 
   const request = await db.transaction(async (trx) => {
+    await trx('users').where({ id: user.id }).forUpdate().first();
     const existing = await removalRepo.findPendingForUser(user.id, trx);
     if (existing) {
       throw new ConflictError('This user already has a PENDING removal request.');
@@ -114,7 +118,16 @@ export async function createVoluntary(actorId, {
   const user = await userRepo.findByDiscordId(actorId);
   if (!user) throw new NotFoundError('User', { discordId: actorId });
 
+  const requestedEffectiveAt = effectiveAt == null ? null : new Date(effectiveAt);
+  if (requestedEffectiveAt && Number.isNaN(requestedEffectiveAt.getTime())) {
+    throw new ValidationError('effectiveAt must be a valid date.');
+  }
+  if (requestedEffectiveAt && requestedEffectiveAt < new Date()) {
+    throw new ValidationError('effectiveAt must not be in the past.');
+  }
+
   const request = await db.transaction(async (trx) => {
+    await trx('users').where({ id: user.id }).forUpdate().first();
     const existing = await removalRepo.findPendingForUser(user.id, trx);
     if (existing) {
       throw new ConflictError(
@@ -128,6 +141,7 @@ export async function createVoluntary(actorId, {
       strikeCount: 0,
       strikeThreshold: 0,
       description: reason.trim(),
+      removalEffectiveAt: requestedEffectiveAt,
     }, trx);
   });
 
@@ -163,7 +177,11 @@ export async function approveRemoval(actorId, requestId, {
   // For everything else, enforce the 3-day minimum.
   const isVoluntary = existingRequest.reason === 'VOLUNTARY';
   const minDate = isVoluntary ? new Date() : new Date(Date.now() + REMOVAL_MIN_ADVANCE_DAYS * 86_400_000);
-  const targetDate = effectiveAt ? new Date(effectiveAt) : minDate;
+  const targetDate = effectiveAt
+    ? new Date(effectiveAt)
+    : (isVoluntary && existingRequest.removal_effective_at
+      ? new Date(existingRequest.removal_effective_at)
+      : minDate);
 
   if (Number.isNaN(targetDate.getTime())) {
     throw new ValidationError('effectiveAt must be a valid date.');
@@ -181,7 +199,7 @@ export async function approveRemoval(actorId, requestId, {
       reviewedBy: actorId,
       reason,
       removalEffectiveAt: targetDate,
-    });
+    }, trx);
 
     if (!request) {
       const existing = await removalRepo.findById(requestId);
@@ -190,14 +208,13 @@ export async function approveRemoval(actorId, requestId, {
     }
 
     const user = await userRepo.findById(request.user_id);
-    if (user) {
-      await userRepo.updateById(user.id, {
-        status: 'SUSPENDED',
-        suspendedAt: new Date(),
-        suspensionReason:
-          'Removal approved by ' + actorId + '. Effective ' + targetDate.toISOString() + '.',
-      });
-    }
+    if (!user) throw new NotFoundError('User', { id: String(request.user_id) });
+    await userRepo.updateById(user.id, {
+      status: 'SUSPENDED',
+      suspendedAt: new Date(),
+      suspensionReason:
+        'Removal approved by ' + actorId + '. Effective ' + targetDate.toISOString() + '.',
+    }, trx);
 
     return request;
   });
@@ -258,40 +275,70 @@ export async function findDueRemovals(asOf = new Date()) {
   return removalRepo.findDueForApplication(asOf);
 }
 
-export async function applyRemoval(requestId, { actorId = 'system' } = {}) {
+export async function applyRemoval(requestId, {
+  actorId = 'system',
+  dmEnabled = true,
+  pingEnabled = false,
+  notificationChannelId = null,
+} = {}) {
   const result = await db.transaction(async (trx) => {
     const request = await removalRepo.markAppliedAtomic(requestId, trx);
     if (!request) return { applied: false };
 
     const user = await userRepo.findById(request.user_id);
-    if (!user) return { applied: false, missingUser: true };
+    if (!user) throw new NotFoundError('User', { id: String(request.user_id) });
 
     // 1. Status → LEFT_ROBLOX_GROUP
     await userRepo.updateById(user.id, {
       status: 'LEFT_ROBLOX_GROUP',
       lastLeftRobloxAt: new Date(),
-    });
+    }, trx);
 
     // 2. Unassign all internal roles
-    const activeAssignments = await roleAssignmentRepo.findActiveForUser(user.id);
+    const activeAssignments = await roleAssignmentRepo.findActiveForUser(user.id, trx);
     const unassignedKeys = [];
     for (const a of activeAssignments) {
       await roleAssignmentRepo.deactivate(user.id, a.role_id, {
         removedBy: actorId,
         reason: 'Removal applied',
-      });
+      }, trx);
       unassignedKeys.push(a.role_key);
     }
 
     // 3. Quota category → NONE
-    await userRepo.updateById(user.id, { quotaCategory: 'NONE' });
+    await userRepo.updateById(user.id, { quotaCategory: 'NONE' }, trx);
 
     // 4. Cancel all active strikes
-    const activeStrikes = await strikeRepo.listActiveForUser(user.discord_id);
     const cancelledStrikes = await strikeRepo.cancelAllActiveForUser(user.id, {
       resolvedBy: actorId,
       reason: 'User left the group',
-    });
+    }, trx);
+
+    if (dmEnabled && user.discord_id) {
+      await notificationOutboxRepo.enqueue(trx, {
+        dedupeKey: 'removal-applied-dm:' + request.id,
+        recipientDiscordId: user.discord_id,
+        notificationType: 'DM',
+        payload: {
+          title: 'Removal Applied',
+          color: 0xED4245,
+          description: 'Your removal has taken effect. You have been marked as having left the group, and your internal roles have been unassigned.',
+          fields: unassignedKeys.length
+            ? [{ name: 'Roles Removed', value: unassignedKeys.map((r) => '`' + r + '`').join(', ').slice(0, 1000), inline: false }]
+            : [],
+        },
+      });
+    }
+    if (pingEnabled && notificationChannelId && user.discord_id) {
+      await notificationOutboxRepo.enqueue(trx, {
+        dedupeKey: 'removal-applied-channel:' + request.id,
+        notificationType: 'CHANNEL',
+        payload: {
+          channelId: notificationChannelId,
+          content: '<@' + user.discord_id + '> — removal applied. Roles unassigned: ' + (unassignedKeys.join(', ') || 'none') + '.',
+        },
+      });
+    }
 
     return {
       applied: true,

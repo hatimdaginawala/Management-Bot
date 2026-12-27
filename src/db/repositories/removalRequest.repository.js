@@ -48,6 +48,7 @@ export async function createManual(data, trx = db) {
       strike_count: data.strikeCount ?? 0,
       strike_threshold: data.strikeThreshold ?? 0,
       description: data.description,
+      removal_effective_at: data.removalEffectiveAt ?? null,
       status: 'PENDING',
     });
     const row = await trx('removal_requests').where({ id }).first();
@@ -59,9 +60,9 @@ export async function approveAtomic(id, {
   reviewedBy,
   reason,
   removalEffectiveAt,
-}) {
+}, trx = db) {
   return withDbErrors(async () => {
-    const affected = await db('removal_requests')
+    const affected = await trx('removal_requests')
       .where({ id, status: 'PENDING' })
       .update({
         status: 'APPROVED',
@@ -71,7 +72,7 @@ export async function approveAtomic(id, {
         removal_effective_at: removalEffectiveAt,
       });
     if (affected === 0) return null;
-    const row = await db('removal_requests').where({ id }).first();
+    const row = await trx('removal_requests').where({ id }).first();
     return convertRow(row);
   }, { ...CTX, method: 'approveAtomic' });
 }
@@ -139,7 +140,7 @@ export async function countCreatedInWindow({ from, to }) {
   return withDbErrors(async () => {
     const q = db('removal_requests');
     if (from) q.where('created_at', '>=', from);
-    if (to) q.where('created_at', '<=', to);
+    if (to) q.where('created_at', '<', to);
     const [row] = await q.count({ count: '*' });
     return Number(row.count);
   }, { ...CTX, method: 'countCreatedInWindow' });

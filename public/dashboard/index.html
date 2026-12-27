@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#071321">
+  <title>24th Guard Rifles | Command Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand"><img src="./24th-logo.webp" alt="24th Guard Rifles insignia"><div><strong>24TH GUARD RIFLES</strong><span>COMMAND CENTRE</span></div></div>
+      <div class="side-label">OVERVIEW</div>
+      <a class="nav active" href="#overview"><span class="nav-icon">◫</span> Dashboard</a>
+      <a class="nav" href="#activity"><span class="nav-icon">⌁</span> Activity overview</a>
+      <a class="nav" href="#eventManagement" id="eventsNav"><span class="nav-icon">◈</span> Events</a>
+      <a class="nav" href="#attendanceManagement" id="attendanceNav"><span class="nav-icon">✓</span> Attendance records</a>
+      <a class="nav" href="#leaveManagement" id="leaveNav"><span class="nav-icon">◷</span> Leave management</a>
+      <a class="nav" href="#noticeManagement" id="noticesNav" style="display:none"><span class="nav-icon">▣</span> Notices</a>
+      <a class="nav" href="#strikeManagement" id="strikesNav" style="display:none"><span class="nav-icon">!</span> Strikes</a>
+      <a class="nav" href="#removalManagement" id="removalsNav" style="display:none"><span class="nav-icon">⊘</span> Removal requests</a>      <a class="nav" href="#roleManagement" id="rolesNav" style="display:none"><span class="nav-icon">♜</span> Roles & permissions</a>
+      <a class="nav" href="#members"><span class="nav-icon">♙</span> Member intelligence</a>
+      <a class="nav" href="#memberDirectory" id="memberDirectoryNav"><span class="nav-icon">♟</span> Member directory</a>
+      <a class="nav" href="#reports"><span class="nav-icon">▤</span> Reports archive</a>
+      <a class="nav" href="#auditSection" id="auditNav"><span class="nav-icon">⌕</span> Audit activity</a>
+      <div class="sidebar-foot"><span class="live-dot"></span> Management API <span id="connectionLabel">Not connected</span></div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <button class="menu-btn" id="menuBtn" aria-label="Toggle navigation">☰</button>
+        <div><div class="eyebrow">24TH GUARD RIFLES / MANAGEMENT</div><h1>Command dashboard</h1></div>
+        <div class="top-actions"><span class="updated" id="lastUpdated">Awaiting data</span><button class="btn btn-primary" id="refreshBtn">↻ Refresh data</button></div>
+      </header>
+      <section class="hero" id="overview">
+        <div class="hero-copy"><div class="eyebrow light">PERSONAL + OPERATIONAL OVERVIEW</div><h2>Welcome back,<br><em id="welcomeName">member.</em></h2><p id="welcomeSub">Your 24th Guard Rifles member dashboard.</p></div>
+        <div class="hero-mark"><img src="./24th-logo.webp" alt=""></div>
+        <div class="hero-meta"><span>REPORTING PERIOD</span><strong id="periodLabel">This week</strong><span class="hero-line"></span><span>DATA SOURCE</span><strong>Discord verified</strong></div>
+      </section>
+      <section class="section-block" id="personal"><div class="section-heading"><div><div class="eyebrow">YOUR RECORD</div><h2>Personal statistics</h2></div><span class="section-note" id="personalRank">Verified member profile</span></div><div class="kpi-grid personal-grid"><article class="kpi"><div class="kpi-head"><span>EVENTS ATTENDED</span></div><strong id="myAttended">—</strong><small>Recorded participation</small></article><article class="kpi"><div class="kpi-head"><span>EVENTS HOSTED</span></div><strong id="myHosted">—</strong><small>Approved events hosted</small></article><article class="kpi"><div class="kpi-head"><span>ACTIVE STRIKES</span></div><strong id="myStrikes">—</strong><small id="myStrikeCaption">Personal disciplinary record</small></article><article class="kpi"><div class="kpi-head"><span>QUOTA CATEGORY</span></div><strong id="myCategory">—</strong><small id="myQuotaStatus">Current category</small></article><article class="kpi"><div class="kpi-head"><span>ATTENDANCE RECORDS</span></div><strong id="myAttendanceCount">—</strong><small>Historical attendance</small></article><article class="kpi"><div class="kpi-head"><span>LEAVE STATUS</span></div><strong id="myLeave">—</strong><small id="myLeaveCaption">Current leave status</small></article></div><article class="panel" style="margin-top:13px"><div class="panel-head"><div><h3>Your recent activity</h3><p>Recent attendance, rank and disciplinary changes</p></div></div><div class="table-wrap"><table><thead><tr><th>DATE</th><th>ACTIVITY</th><th>DETAIL</th></tr></thead><tbody id="myActivity"><tr><td colspan="3" class="empty-cell">Loading your activity…</td></tr></tbody></table></div></article><div class="lower-grid" style="margin-top:13px"><article class="panel"><div class="panel-head"><div><h3>Your quota history</h3><p>Recent evaluated quota periods</p></div></div><div class="table-wrap"><table><thead><tr><th>PERIOD</th><th>REQUIRED / ACTUAL</th><th>STATUS</th></tr></thead><tbody id="myQuotaHistory"><tr><td colspan="3" class="empty-cell">Loading…</td></tr></tbody></table></div></article><article class="panel"><div class="panel-head"><div><h3>Your leave history</h3><p>Recent leave requests and decisions</p></div></div><div class="table-wrap"><table><thead><tr><th>DATES</th><th>REASON</th><th>STATUS</th></tr></thead><tbody id="myLeaveHistory"><tr><td colspan="3" class="empty-cell">Loading…</td></tr></tbody></table></div></article></div><article class="panel" style="margin-top:13px"><div class="panel-head"><div><h3>Your strike history</h3><p>Personal disciplinary record</p></div></div><div class="table-wrap"><table><thead><tr><th>ISSUED</th><th>REASON</th><th>STATUS</th></tr></thead><tbody id="myStrikeHistory"><tr><td colspan="3" class="empty-cell">Loading…</td></tr></tbody></table></div></article></section><section class="toolbar">
+        <div class="period-tabs" role="group" aria-label="Reporting period"><button class="period active" data-period="weekly">Weekly</button><button class="period" data-period="daily">Daily</button><button class="period" data-period="monthly">Monthly</button></div>
+        <label class="date-field">AS OF <input type="date" id="asOfDate"></label>
+        <div class="toolbar-spacer"></div><span class="status-pill" id="dataStatus"><i></i> Waiting for connection</span>
+      </section>
+      <section class="kpi-grid" aria-label="Key statistics">
+        <article class="kpi"><div class="kpi-head"><span>APPROVED EVENTS</span><b class="kpi-symbol">◈</b></div><strong id="kpiEvents">—</strong><small>In selected period</small><div class="kpi-foot"><span class="mini-bar red"></span><span>Event operations</span></div></article>
+        <article class="kpi"><div class="kpi-head"><span>ATTENDANCE RECORDS</span><b class="kpi-symbol">⌁</b></div><strong id="kpiAttendance">—</strong><small>Recorded participation</small><div class="kpi-foot"><span class="mini-bar gold"></span><span>Member participation</span></div></article>
+        <article class="kpi"><div class="kpi-head"><span>QUOTA MET</span><b class="kpi-symbol">✓</b></div><strong id="kpiQuota">—</strong><small id="quotaCaption">Quota outcomes</small><div class="kpi-foot"><span class="mini-bar green"></span><span id="quotaRate">Awaiting data</span></div></article>
+        <article class="kpi"><div class="kpi-head"><span>NEW STRIKES</span><b class="kpi-symbol">!</b></div><strong id="kpiStrikes">—</strong><small>Issued in selected period</small><div class="kpi-foot"><span class="mini-bar red"></span><span>Disciplinary activity</span></div></article>
+        <article class="kpi"><div class="kpi-head"><span>ACTIVE LEAVES</span><b class="kpi-symbol">◷</b></div><strong id="kpiLeaves">—</strong><small>Overlapping this period</small><div class="kpi-foot"><span class="mini-bar blue"></span><span>Availability</span></div></article>
+        <article class="kpi"><div class="kpi-head"><span>PENDING REMOVALS</span><b class="kpi-symbol">⊘</b></div><strong id="kpiRemovals">—</strong><small>Requests created in period</small><div class="kpi-foot"><span class="mini-bar muted"></span><span>Review queue</span></div></article>
+      </section>
+      <section class="section-block" id="activity">
+        <div class="section-heading"><div><div class="eyebrow">PERFORMANCE</div><h2>Activity overview</h2></div><span class="section-note">Based on selected reporting period</span></div>
+        <div class="charts-grid">
+          <article class="panel chart-panel"><div class="panel-head"><div><h3>Event composition</h3><p>Events grouped by type</p></div><span class="panel-tag">EVENTS</span></div><div class="chart-wrap"><canvas id="eventChart"></canvas><div class="chart-empty" id="eventEmpty">Connect to the API to load event data.</div></div></article>
+          <article class="panel chart-panel"><div class="panel-head"><div><h3>Quota outcomes</h3><p>Met vs missed in this period</p></div><span class="panel-tag">COMPLIANCE</span></div><div class="chart-wrap"><canvas id="quotaChart"></canvas><div class="chart-empty" id="quotaEmpty">Quota data will appear here.</div></div></article>
+        </div>
+        <div class="lower-grid">
+          <article class="panel"><div class="panel-head"><div><h3>Top event hosts</h3><p>Most events hosted in this period</p></div><span class="panel-tag">LEADERS</span></div><div class="table-wrap"><table><thead><tr><th>RANK</th><th>MEMBER</th><th class="right">EVENTS</th></tr></thead><tbody id="hostsTable"><tr><td colspan="3" class="empty-cell">No data loaded.</td></tr></tbody></table></div></article>
+          <article class="panel"><div class="panel-head"><div><h3>Top attendees</h3><p>Highest recorded participation</p></div><span class="panel-tag">PARTICIPATION</span></div><div class="table-wrap"><table><thead><tr><th>RANK</th><th>MEMBER</th><th class="right">ATTENDED</th></tr></thead><tbody id="attendeesTable"><tr><td colspan="3" class="empty-cell">No data loaded.</td></tr></tbody></table></div></article>
+        </div>
+      </section>
+      <section class="section-block" id="members">
+        <div class="section-heading"><div><div class="eyebrow">PERSONNEL</div><h2>Member intelligence</h2></div><span class="section-note">Current membership snapshot</span></div>
+        <div class="member-grid">
+          <article class="panel member-total"><div class="eyebrow">REGISTERED MEMBERS</div><strong id="memberTotal">—</strong><p>Combined status categories</p><div class="member-stats"><div><span class="legend-dot green"></span>Active <b id="activeMembers">—</b></div><div><span class="legend-dot red"></span>Inactive <b id="inactiveMembers">—</b></div></div></article>
+          <article class="panel"><div class="panel-head"><div><h3>Member status</h3><p>Active and inactive distribution</p></div></div><div class="member-chart"><canvas id="memberChart"></canvas><div class="chart-empty" id="memberEmpty">Member data will appear here.</div></div></article>
+          <article class="panel"><div class="panel-head"><div><h3>Quota categories</h3><p>Member distribution by category</p></div></div><div class="rank-list" id="quotaCategories"><div class="empty-cell">No data loaded.</div></div></article>
+        </div>
+        <div class="panel rank-panel"><div class="panel-head"><div><h3>Roblox rank distribution</h3><p>Largest rank groups in the current roster</p></div><span class="panel-tag">TOP RANKS</span></div><div class="rank-bars" id="rankBars"><div class="empty-cell">No data loaded.</div></div></div>
+      </section>
+      <section class="section-block" id="memberDirectory" style="display:none">
+        <div class="section-heading"><div><div class="eyebrow">PERSONNEL MANAGEMENT</div><h2>Member directory</h2><p class="section-intro">Search the personnel register, narrow the roster and inspect an individual service record.</p></div><span class="section-note">READ-ONLY PERSONNEL RECORDS</span></div>
+        <div class="member-directory-summary">
+          <div class="member-summary-card"><span>FILTERED RESULTS</span><strong id="memberResultTotal">—</strong><small>Members matching current filters</small></div>
+          <div class="member-summary-card"><span>PAGE POSITION</span><strong id="memberPagePosition">1 / 1</strong><small>15 records per page</small></div>
+          <div class="member-summary-card"><span>ACTIVE FILTERS</span><strong id="memberActiveFilters">1</strong><small id="memberFilterCaption">Active personnel</small></div>
+        </div>
+        <article class="panel member-directory-panel">
+          <div class="member-directory-tools">
+            <div class="member-search-wrap"><label for="memberSearch">SEARCH PERSONNEL</label><div class="member-search-field"><span aria-hidden="true">⌕</span><input id="memberSearch" type="search" placeholder="Discord username, Roblox username or display name"><button class="btn btn-primary btn-small" id="memberSearchBtn">Search</button></div></div>
+            <button class="btn btn-quiet btn-small" id="memberFiltersToggle" type="button" aria-expanded="true">Hide filters</button>
+          </div>
+          <div class="member-filter-grid" id="memberFilterGrid">
+            <label><span>ACCOUNT STATUS</span><select id="memberStatus"><option value="ACTIVE">Active</option><option value="ANY">All statuses</option><option value="INACTIVE">Inactive</option><option value="SUSPENDED">Suspended</option><option value="LEFT_ROBLOX_GROUP">Left Roblox group</option><option value="UNVERIFIED">Unverified</option></select></label>
+            <label><span>QUOTA CATEGORY</span><select id="memberQuota"><option value="">All categories</option><option value="NONE">None</option><option value="LOW_RANK">Low rank</option><option value="STAFF">Staff</option></select></label>
+            <label><span>STRIKE RECORD</span><select id="memberStrikes"><option value="">Any strike status</option><option value="true">Has active strikes</option><option value="false">No active strikes</option></select></label>
+            <label><span>LEAVE STATUS</span><select id="memberLeave"><option value="">Any leave status</option><option value="true">Currently on leave</option><option value="false">Not on leave</option></select></label>
+            <label><span>DATABASE ROLE KEY</span><input id="memberRole" type="text" placeholder="e.g. moderator"></label>
+            <div class="member-filter-actions"><button class="btn btn-primary btn-small" id="memberApplyFilters">Apply filters</button><button class="btn btn-quiet btn-small" id="memberClearFilters">Reset</button></div>
+          </div>
+          <div class="member-register-head"><div><div class="eyebrow">PERSONNEL REGISTER</div><h3>Roster</h3></div><button class="btn btn-quiet btn-small" id="memberReload">↻ Refresh</button></div>
+          <div class="table-wrap member-table-wrap"><table><thead><tr><th>ROBLOX MEMBER</th><th>DISCORD ACCOUNT</th><th>RANK</th><th>DATABASE ROLES</th><th>QUOTA</th><th>STATUS</th><th class="member-action-heading">RECORD</th></tr></thead><tbody id="memberDirectoryRows"><tr><td colspan="7" class="empty-cell">Load member records to begin.</td></tr></tbody></table></div>
+          <div class="directory-footer"><span id="memberDirectoryCount">No records loaded</span><div><button class="btn btn-quiet btn-small" id="memberPrev" disabled>Previous</button><button class="btn btn-quiet btn-small" id="memberNext" disabled>Next</button></div></div>
+        </article>
+        <article class="panel member-profile-panel" id="memberProfilePanel" hidden>
+          <div class="member-profile-header"><div><div class="eyebrow">PERSONNEL FILE</div><h3 id="memberProfileTitle">Member record</h3><p id="memberProfileSubtitle">Profile and service history</p></div><button class="btn btn-quiet btn-small" id="memberProfileClose">Close ×</button></div>
+          <div id="memberProfileBody"><div class="empty-cell">Select a member to inspect their record.</div></div>
+        </article>
+      </section>
+      <section class="section-block" id="eventManagement" style="display:none">
+        <div class="section-heading"><div><div class="eyebrow">EVENT OPERATIONS</div><h2>Event management</h2></div><span class="section-note">Review submissions, inspect evidence and manage event decisions</span></div>
+        <div class="event-create-toolbar"><div><strong>Submit a new event</strong><p>Create an event record under your signed-in Discord account.</p></div><button type="button" class="btn btn-primary" id="eventCreateToggle">＋ Create event</button></div>
+        <article class="panel event-create-panel" id="eventCreatePanel" hidden>
+          <div class="event-detail-header"><div><div class="eyebrow">NEW SUBMISSION</div><h3>Event details</h3><p>Your account is automatically recorded as the host.</p></div><button type="button" class="btn btn-quiet btn-small" id="eventCreateClose">Close ×</button></div>
+          <form id="eventCreateForm" class="event-create-form">
+            <label><span>EVENT TYPE</span><select id="eventCreateType" required><option value="">Loading event types…</option></select></label>
+            <label><span>CO-HOST <small>OPTIONAL</small></span><select id="eventCreateCohost"><option value="">No co-host</option></select></label>
+            <div class="event-cohost-search"><label><span>FIND CO-HOST</span><input id="eventCohostSearch" type="search" placeholder="Search active members by name"></label><button type="button" class="btn btn-quiet btn-small" id="eventCohostSearchBtn">Search</button></div>
+            <label class="event-create-wide"><span>ATTENDEES <small>ONE PER LINE · DISCORD ID OR @ROBLOX USERNAME</small></span><textarea id="eventCreateAttendees" rows="6" required placeholder="123456789012345678&#10;@RobloxUsername"></textarea><small class="field-help">Enter a Discord ID, or prefix a Roblox username with @. Your own host account is excluded automatically.</small></label>
+            <label class="event-create-wide"><span>PROOF / EVIDENCE URL</span><input id="eventCreateProof" type="url" required placeholder="https://…"></label>
+            <label class="event-create-wide"><span>NOTES <small>OPTIONAL · MAX 2,000 CHARACTERS</small></span><textarea id="eventCreateNotes" rows="3" maxlength="2000" placeholder="Additional event context…"></textarea></label>
+            <div class="event-create-footer"><span id="eventCreateStatus" role="status">At least one attendee and a valid proof URL are required.</span><button type="submit" class="btn btn-primary" id="eventCreateSubmit">Submit event</button></div>
+          </form>
+        </article>
+        <nav class="event-workspace-tabs" aria-label="Event status views">
+          <button type="button" class="event-view-tab active" data-event-status="ANY">All events</button>
+          <button type="button" class="event-view-tab" data-event-status="PENDING">Pending review</button>
+          <button type="button" class="event-view-tab" data-event-status="APPROVED">Approved</button>
+          <button type="button" class="event-view-tab" data-event-status="REJECTED">Rejected</button>
+          <button type="button" class="event-view-tab" data-event-status="CANCELLED">Cancelled</button>
+        </nav>
+        <article class="panel event-register-panel">
+          <div class="event-filter-head"><div><div class="eyebrow">EVENT REGISTER</div><h3>Find an event</h3><p>Filter by host or submission date, then open a record to review its evidence and attendees.</p></div><button class="btn btn-quiet btn-small" id="eventsReload">↻ Refresh</button></div>
+          <div class="event-filters">
+            <label><span>HOST DISCORD ID</span><input id="eventHostFilter" type="search" placeholder="Filter by host ID"></label>
+            <label><span>FROM DATE</span><input id="eventFromFilter" type="date"></label>
+            <label><span>TO DATE</span><input id="eventToFilter" type="date"></label>
+            <button class="btn btn-primary btn-small" id="eventApplyFilters">Apply filters</button>
+            <button class="btn btn-quiet btn-small" id="eventClearFilters">Clear</button>
+          </div>
+          <select id="eventStatusFilter" style="display:none"><option value="ANY">All</option><option value="PENDING">Pending</option><option value="APPROVED">Approved</option><option value="REJECTED">Rejected</option><option value="CANCELLED">Cancelled</option></select>
+          <div class="event-list-meta"><span id="eventsCount">No records loaded</span><span id="eventViewHint">Showing all event records</span></div>
+          <div class="table-wrap"><table><thead><tr><th>SUBMITTED</th><th>EVENT TYPE</th><th>HOST</th><th>ATTENDEES</th><th>STATUS</th><th class="event-action-heading">REVIEW</th></tr></thead><tbody id="eventsRows"><tr><td colspan="6" class="empty-cell">Loading event records…</td></tr></tbody></table></div>
+          <div class="directory-footer"><span id="eventsPageInfo">Page 1</span><div><button class="btn btn-quiet btn-small" id="eventsPrev" disabled>Previous</button><button class="btn btn-quiet btn-small" id="eventsNext" disabled>Next</button></div></div>
+        </article>
+        <article class="panel event-detail-panel" id="eventDetailPanel" hidden>
+          <div class="event-detail-header"><div><div class="eyebrow">EVENT RECORD</div><h3 id="eventDetailTitle">Event details</h3><p id="eventDetailSubtitle">Review submission details and evidence.</p></div><button class="btn btn-quiet btn-small" id="eventDetailClose">Close ×</button></div>
+          <div class="event-detail-grid">
+            <div class="event-detail-field"><span>STATUS</span><strong id="eventDetailStatus">—</strong></div>
+            <div class="event-detail-field"><span>HOST</span><strong id="eventDetailHost">—</strong></div>
+            <div class="event-detail-field"><span>CO-HOST</span><strong id="eventDetailCohost">—</strong></div>
+            <div class="event-detail-field"><span>SUBMITTED</span><strong id="eventDetailDate">—</strong></div>
+            <div class="event-detail-field event-detail-wide"><span>NOTES</span><p id="eventDetailNotes">—</p></div>
+            <div class="event-detail-field event-detail-wide"><span>PROOF / EVIDENCE</span><a id="eventDetailProof" href="#" target="_blank" rel="noopener noreferrer">Open evidence link</a></div>
+          </div>
+          <div class="event-attendee-section"><div><h4>Attendee list</h4><p id="eventAttendeeCount">0 attendees</p></div><div id="eventAttendeeList" class="event-attendee-list"><span class="empty-cell">No attendees listed.</span></div></div>
+          <div class="event-decision-area" id="eventDecisionArea"></div>
+        </article>
+      </section>
+      <section class="section-block" id="attendanceManagement" style="display:none">
+        <div class="section-heading"><div><div class="eyebrow">PARTICIPATION RECORDS</div><h2>Attendance register</h2><p class="section-intro">Search attendance history, isolate a member or event type, and review manual adjustments.</p></div><span class="section-note">ATTENDANCE LEDGER</span></div>
+        <div class="attendance-summary">
+          <div class="attendance-summary-card"><span>MATCHING RECORDS</span><strong id="attendanceResultTotal">—</strong><small>Records under current filters</small></div>
+          <div class="attendance-summary-card"><span>PAGE</span><strong id="attendancePagePosition">1 / 1</strong><small>15 records per page</small></div>
+          <div class="attendance-summary-card"><span>RECORD VIEW</span><strong id="attendanceViewLabel">Active</strong><small id="attendanceFilterCaption">Active attendance only</small></div>
+        </div>
+        <article class="panel attendance-insights-panel">
+          <div class="attendance-insights-head">
+            <div><div class="eyebrow">PARTICIPATION INTELLIGENCE</div><h3>Attendance analytics</h3><p>Active attendance trends, event mix and member participation.</p></div>
+            <div class="attendance-insights-range">
+              <label><span>FROM</span><input type="date" id="attendanceAnalyticsFrom"></label>
+              <label><span>TO</span><input type="date" id="attendanceAnalyticsTo"></label>
+              <button class="btn btn-primary btn-small" id="attendanceAnalyticsApply" type="button">Update analytics</button>
+            </div>
+          </div>
+          <div class="attendance-insight-kpis">
+            <div><span>ACTIVE ATTENDANCE</span><strong id="attendanceInsightTotal">—</strong><small>In selected analytics range</small></div>
+            <div><span>TOP ATTENDEE</span><strong id="attendanceInsightLeader">—</strong><small id="attendanceInsightLeaderCount">No ranking loaded</small></div>
+            <div><span>LEADING EVENT TYPE</span><strong id="attendanceInsightType">—</strong><small id="attendanceInsightTypeCount">No breakdown loaded</small></div>
+          </div>
+          <div class="attendance-insight-grid">
+            <section class="attendance-insight-chart"><div class="panel-head"><div><h4>Weekly participation</h4><p>Active records by ISO week</p></div></div><div class="attendance-chart-box"><canvas id="attendanceTrendChart"></canvas><div class="chart-empty" id="attendanceTrendEmpty">No trend data for this range.</div></div></section>
+            <section class="attendance-insight-chart"><div class="panel-head"><div><h4>Participation by event type</h4><p>Active records grouped by event type</p></div></div><div class="attendance-chart-box"><canvas id="attendanceTypeChart"></canvas><div class="chart-empty" id="attendanceTypeEmpty">No event type data for this range.</div></div></section>
+          </div>
+          <div class="attendance-insight-leaders">
+            <div class="panel-head"><div><h4>Most active members</h4><p>Ranked by active attendance records in this range</p></div></div>
+            <div class="table-wrap"><table><thead><tr><th>RANK</th><th>MEMBER DISCORD ID</th><th class="right">ATTENDANCE</th></tr></thead><tbody id="attendanceTopMembers"><tr><td colspan="3" class="empty-cell">No ranking loaded.</td></tr></tbody></table></div>
+          </div>
+          <p class="attendance-insight-footnote">Analytics count active attendance records only. Removed records remain available in the ledger below.</p>
+        </article>
+        <article class="panel attendance-register-panel">
+          <nav class="attendance-status-tabs" aria-label="Attendance record status">
+          <select id="attendanceStatusFilter" hidden><option value="ACTIVE">Active</option><option value="INACTIVE">Removed</option><option value="ANY">All</option></select>
+            <button type="button" class="attendance-status-tab active" data-attendance-status="ACTIVE">Active records</button>
+            <button type="button" class="attendance-status-tab" data-attendance-status="INACTIVE">Removed records</button>
+            <button type="button" class="attendance-status-tab" data-attendance-status="ANY">All records</button>
+          </nav>
+          <div class="attendance-filter-grid">
+            <label class="attendance-search-filter"><span>MEMBER DISCORD ID</span><input id="attendanceSearch" type="search" placeholder="Enter exact Discord ID"></label>
+            <label><span>EVENT TYPE</span><input id="attendanceEventType" type="text" placeholder="e.g. patrol"></label>
+            <label><span>FROM DATE</span><input id="attendanceFrom" type="date"></label>
+            <label><span>TO DATE</span><input id="attendanceTo" type="date"></label>
+            <div class="attendance-filter-actions"><button class="btn btn-primary btn-small" id="attendanceApplyFilters" type="button">Apply filters</button><button class="btn btn-quiet btn-small" id="attendanceClearFilters" type="button">Reset</button></div>
+          </div>
+          <div class="attendance-register-head"><div><div class="eyebrow">ATTENDANCE LEDGER</div><h3>Recorded participation</h3></div><button class="btn btn-quiet btn-small" id="attendanceReload">↻ Refresh</button></div>
+          <div class="table-wrap attendance-table-wrap"><table><thead><tr><th>EVENT DATE</th><th>MEMBER DISCORD</th><th>EVENT TYPE</th><th>RECORD STATUS</th><th>RECORD SOURCE</th><th>ADMINISTRATIVE NOTE</th></tr></thead><tbody id="attendanceRows"><tr><td colspan="6" class="empty-cell">No attendance loaded.</td></tr></tbody></table></div>
+          <div class="directory-footer"><span id="attendanceCount">No records loaded</span><div><button class="btn btn-quiet btn-small" id="attendancePrev" disabled>Previous</button><button class="btn btn-quiet btn-small" id="attendanceNext" disabled>Next</button></div></div>
+        </article>
+      </section>
+      <section class="section-block" id="leaveManagement" style="display:none">
+        <div class="section-heading"><div><div class="eyebrow">PERSONNEL AVAILABILITY</div><h2>Leave management</h2></div><span class="section-note">Request, review and track approved absence</span></div>
+        <article class="panel leave-request-panel" id="leaveRequestPanel" style="display:none">
+          <div class="panel-head"><div><div class="eyebrow">SELF-SERVICE</div><h3>Request leave</h3><p>Requests are linked to your signed-in Discord account. A pending request must be decided before another can be submitted.</p></div><span class="panel-tag">MEMBER PORTAL</span></div>
+          <form id="leaveRequestForm" class="leave-form">
+            <label><span>START DATE & TIME</span><input type="datetime-local" id="leaveStart" required></label>
+            <label><span>END DATE & TIME</span><input type="datetime-local" id="leaveEnd" required></label>
+            <label class="leave-form-wide"><span>REASON FOR LEAVE</span><textarea id="leaveReason" minlength="3" maxlength="500" rows="3" placeholder="Explain the reason for your leave request…" required></textarea></label>
+            <div class="leave-form-footer"><span id="leaveRequestStatus" role="status">Provide the full period and a reason of at least 3 characters.</span><button class="btn btn-primary" type="submit">Submit request</button></div>
+          </form>
+        </article>
+        <article class="panel leave-queue-panel" id="leaveQueuePanel" style="display:none;margin-top:14px">
+          <div class="panel-head"><div><div class="eyebrow">REVIEW WORKSPACE</div><h3>Leave register</h3><p>Review pending requests and inspect historical decisions.</p></div><button class="btn btn-quiet btn-small" id="leaveReload">↻ Refresh register</button></div>
+          <select id="leaveStatusFilter" hidden><option value="PENDING">Pending</option><option value="APPROVED">Approved</option><option value="REJECTED">Rejected</option><option value="EXPIRED">Expired</option><option value="CANCELLED">Cancelled</option><option value="ANY">All</option></select>
+          <nav class="module-tabs" aria-label="Leave request status">
+            <button type="button" class="module-tab active" data-leave-status="PENDING">Pending</button>
+            <button type="button" class="module-tab" data-leave-status="APPROVED">Approved</button>
+            <button type="button" class="module-tab" data-leave-status="REJECTED">Rejected</button>
+            <button type="button" class="module-tab" data-leave-status="EXPIRED">Expired</button>
+            <button type="button" class="module-tab" data-leave-status="CANCELLED">Cancelled</button>
+            <button type="button" class="module-tab" data-leave-status="ANY">All</button>
+          </nav>
+          <div class="module-filters">
+            <label><span>MEMBER DISCORD ID</span><input id="leaveDiscordFilter" type="search" placeholder="Search by Discord ID"></label>
+            <button class="btn btn-primary btn-small" id="leaveApplyFilters" type="button">Apply</button>
+            <button class="btn btn-quiet btn-small" id="leaveClearFilters" type="button">Clear</button>
+          </div>
+          <div class="table-wrap"><table><thead><tr><th>MEMBER</th><th>LEAVE PERIOD</th><th>REASON</th><th>SUBMITTED</th><th>STATUS</th><th>REVIEW</th></tr></thead><tbody id="leaveRows"><tr><td colspan="6" class="empty-cell">No leave requests loaded.</td></tr></tbody></table></div>
+          <div class="directory-footer"><span id="leaveCount">No records loaded</span><div><button class="btn btn-quiet btn-small" id="leavePrev" disabled>Previous</button><button class="btn btn-quiet btn-small" id="leaveNext" disabled>Next</button></div></div>
+        </article>
+      </section>
+
+      <section class="section-block" id="noticeManagement" style="display:none">
+        <div class="section-heading"><div><div class="eyebrow">PERSONNEL ADMINISTRATION</div><h2>Notice management</h2></div><span class="section-note">Formal notices, warnings and quota exemptions</span></div>
+        <div class="notice-create-toolbar" id="noticeCreateToolbar" style="display:none"><div><strong>Issue a member notice</strong><p>Create a dated administrative record for a verified member.</p></div><button type="button" class="btn btn-primary" id="noticeCreateToggle">＋ Create notice</button></div>
+        <article class="panel notice-create-panel" id="noticeCreatePanel" style="display:none">
+          <div class="panel-head"><div><div class="eyebrow">NEW RECORD</div><h3>Notice details</h3><p>Every notice records the issuing administrator and target member.</p></div><button type="button" class="btn btn-quiet btn-small" id="noticeCreateClose">Close ×</button></div>
+          <form id="noticeCreateForm" class="notice-form">
+            <label><span>TARGET MEMBER · DISCORD ID</span><input id="noticeTarget" type="text" inputmode="numeric" placeholder="Enter member Discord ID" required></label>
+            <label><span>NOTICE TYPE</span><select id="noticeType" required><option value="INACTIVITY">Inactivity</option><option value="WARNING">Warning</option><option value="ADMINISTRATIVE">Administrative</option><option value="OTHER">Other</option></select></label>
+            <label class="notice-form-wide"><span>REASON</span><textarea id="noticeReason" minlength="3" maxlength="500" rows="3" placeholder="State the reason for issuing this notice…" required></textarea></label>
+            <label><span>EFFECTIVE FROM</span><input id="noticeStart" type="datetime-local"></label>
+            <label><span>ENDS ON <small>OPTIONAL · LEAVE BLANK FOR NO END DATE</small></span><input id="noticeEnd" type="datetime-local"></label>
+            <label class="notice-form-wide"><span>INTERNAL NOTES <small>OPTIONAL</small></span><textarea id="noticeNotes" rows="2" maxlength="1000" placeholder="Additional context for administrators…"></textarea></label>
+            <label class="inline-check notice-exemption"><input id="noticeExemption" type="checkbox"> This notice grants quota exemption</label>
+            <div class="notice-form-footer"><span id="noticeCreateStatus" role="status">Inactivity notices default to quota exemption. Review this setting before issuing.</span><button class="btn btn-primary" type="submit">Issue notice</button></div>
+          </form>
+        </article>
+        <article class="panel notice-list-panel" id="noticeListPanel" style="margin-top:14px">
+          <div class="panel-head"><div><div class="eyebrow">NOTICE REGISTER</div><h3>Issued notices</h3><p>Search and review active, expired and cancelled notices.</p></div><button class="btn btn-quiet btn-small" id="noticesReload">↻ Refresh register</button></div>
+          <select id="noticeStatusFilter" hidden><option value="ACTIVE">Active</option><option value="EXPIRED">Expired</option><option value="CANCELLED">Cancelled</option><option value="ANY">All</option></select>
+          <nav class="module-tabs" aria-label="Notice status">
+            <button type="button" class="module-tab active" data-notice-status="ACTIVE">Active</button>
+            <button type="button" class="module-tab" data-notice-status="EXPIRED">Expired</button>
+            <button type="button" class="module-tab" data-notice-status="CANCELLED">Cancelled</button>
+            <button type="button" class="module-tab" data-notice-status="ANY">All</button>
+          </nav>
+          <div class="module-filters notice-filters">
+            <label><span>MEMBER DISCORD ID</span><input id="noticeDiscordFilter" type="search" placeholder="Search by Discord ID"></label>
+            <label><span>NOTICE TYPE</span><select id="noticeTypeFilter"><option value="">All types</option><option value="INACTIVITY">Inactivity</option><option value="WARNING">Warning</option><option value="ADMINISTRATIVE">Administrative</option><option value="OTHER">Other</option></select></label>
+            <button class="btn btn-primary btn-small" id="noticeApplyFilters" type="button">Apply</button>
+            <button class="btn btn-quiet btn-small" id="noticeClearFilters" type="button">Clear</button>
+          </div>
+          <div class="table-wrap"><table><thead><tr><th>MEMBER</th><th>TYPE</th><th>REASON / NOTES</th><th>VALIDITY</th><th>QUOTA EXEMPT</th><th>STATUS</th><th>ACTION</th></tr></thead><tbody id="noticeRows"><tr><td colspan="7" class="empty-cell">No notices loaded.</td></tr></tbody></table></div>
+          <div class="directory-footer"><span id="noticeCount">No records loaded</span><div><button class="btn btn-quiet btn-small" id="noticePrev" disabled>Previous</button><button class="btn btn-quiet btn-small" id="noticeNext" disabled>Next</button></div></div>
+        </article>
+      </section>
+      <section class="section-block" id="strikeManagement" style="display:none">
+        <div class="section-heading"><div><div class="eyebrow">DISCIPLINARY RECORDS</div><h2>Strike management</h2></div><span class="section-note">Issue, review and resolve member strikes</span></div>
+        <nav class="strike-tabs" id="strikeWorkspaceTabs" aria-label="Strike management sections">
+          <button type="button" class="strike-tab active" data-strike-tab="lookup" id="strikeLookupTab"><span class="strike-tab-index">01</span><span><strong>Member lookup</strong><small>Review active strikes and history</small></span></button>
+          <button type="button" class="strike-tab" data-strike-tab="issue" id="strikeIssueTab"><span class="strike-tab-index">02</span><span><strong>Issue a strike</strong><small>Create a disciplinary record</small></span></button>
+        </nav>
+        <article class="panel strike-workspace-panel" id="strikeLookupPanel">
+          <div class="strike-panel-intro"><div><div class="eyebrow">MEMBER RECORD</div><h3>Find a member</h3><p>Enter a Discord ID to inspect current strikes and previous decisions.</p></div><span class="strike-panel-mark">01 / LOOKUP</span></div>
+          <div class="strike-searchbar"><label for="strikeDiscordFilter">DISCORD MEMBER ID</label><div class="strike-search-controls"><input id="strikeDiscordFilter" type="search" placeholder="Enter member Discord ID"><button class="btn btn-primary btn-small" id="strikeLookupBtn">Look up member</button></div></div>
+          <div class="strike-record-tabs" role="tablist" aria-label="Strike records"><button type="button" class="strike-record-tab active" data-strike-record-tab="active">Active strikes</button><button type="button" class="strike-record-tab" data-strike-record-tab="history">Strike history</button></div>
+          <div class="strike-record-panel active" data-strike-record-panel="active"><div class="strike-record-heading"><div><h4>Current active strikes</h4><p>Records that are currently in effect for this member.</p></div><span class="strike-record-code">ACTIVE</span></div><div class="table-wrap"><table><thead><tr><th>ISSUED</th><th>TYPE</th><th>REASON</th><th>STATUS</th><th>ACTION</th></tr></thead><tbody id="activeStrikeRows"><tr><td colspan="5" class="empty-cell">Enter a Discord ID to load records.</td></tr></tbody></table></div></div>
+          <div class="strike-record-panel" data-strike-record-panel="history" hidden><div class="strike-record-heading"><div><h4>Strike history</h4><p>Previous strikes and their recorded resolutions.</p></div><span class="strike-record-code">HISTORY</span></div><div class="table-wrap"><table><thead><tr><th>ISSUED</th><th>TYPE</th><th>REASON</th><th>STATUS</th><th>RESOLUTION</th></tr></thead><tbody id="strikeHistoryRows"><tr><td colspan="5" class="empty-cell">No history loaded.</td></tr></tbody></table></div></div>
+        </article>
+        <article class="panel strike-workspace-panel" id="strikeIssuePanel" style="display:none">
+          <div class="strike-panel-intro"><div><div class="eyebrow">DISCIPLINARY ACTION</div><h3>Issue a manual strike</h3><p>Create a strike against an existing member. Provide a clear, factual reason.</p></div><span class="strike-panel-mark">02 / ISSUE</span></div>
+          <form id="strikeIssueForm" class="strike-issue-form">
+            <label class="strike-form-field"><span>TARGET DISCORD ID</span><input id="strikeTarget" type="text" placeholder="Enter the member's Discord ID" required></label>
+            <label class="strike-form-field"><span>REASON FOR STRIKE</span><input id="strikeReason" type="text" minlength="3" maxlength="500" placeholder="Describe the reason for this disciplinary action" required><small>Keep the reason specific and factual. Maximum 500 characters.</small></label>
+            <div class="strike-form-actions"><p class="section-note" id="strikeIssueStatus" role="status"></p><button class="btn btn-primary" type="submit">Issue strike <span aria-hidden="true">↗</span></button></div>
+          </form>
+        </article>
+      </section>
+
+      <section class="section-block" id="removalManagement" style="display:none">
+        <div class="section-heading"><div><div class="eyebrow">PERSONNEL EXIT PROCESS</div><h2>Removal requests</h2></div><span class="section-note">Pending departures and disciplinary removals</span></div>
+        <article class="panel" id="removalQueuePanel" style="display:none">
+          <div class="panel-head"><div><h3>Pending review queue</h3><p>Approval suspends the member and schedules the removal date. Dismissal closes the request.</p></div><button class="btn btn-quiet btn-small" id="removalReload">↻ Reload</button></div>
+          <div class="table-wrap"><table><thead><tr><th>MEMBER DISCORD</th><th>REQUEST TYPE</th><th>DESCRIPTION</th><th>STRIKES</th><th>CREATED</th><th>STATUS</th><th>ACTIONS</th></tr></thead><tbody id="removalRows"><tr><td colspan="7" class="empty-cell">No removal requests loaded.</td></tr></tbody></table></div>
+          <div class="directory-footer"><span id="removalCount">No records loaded</span><div><button class="btn btn-quiet btn-small" id="removalPrev" disabled>Previous</button><button class="btn btn-quiet btn-small" id="removalNext" disabled>Next</button></div></div>
+        </article>
+      </section>
+      <section class="section-block" id="roleManagement" style="display:none">
+        <div class="section-heading"><div><div class="eyebrow">ACCESS GOVERNANCE</div><h2>Roles &amp; permissions</h2><p class="module-intro">Manage role definitions, member assignments and the permission catalogue in separate workspaces.</p></div><span class="section-note">Database-backed access control</span></div>
+        <nav class="role-workspace-nav" aria-label="Roles and permissions sections" id="roleWorkspaceNav">
+          <button type="button" class="role-tab active" data-role-tab="catalogue">Role catalogue <span id="roleTabCount">—</span></button>
+          <button type="button" class="role-tab" data-role-tab="create" id="roleCreateTab">Create role</button>
+          <button type="button" class="role-tab" data-role-tab="edit" id="roleEditTab">Edit role</button>
+          <button type="button" class="role-tab" data-role-tab="assign" id="roleAssignTab">Member assignments</button>
+          <button type="button" class="role-tab" data-role-tab="permissions" id="rolePermissionsTab">Permission catalogue</button>
+        </nav>
+        <div class="role-workspace">
+          <div class="role-tab-panel" data-role-panel="catalogue" id="roleCatalogPanel" style="display:none">
+            <article class="panel">
+              <div class="panel-head"><div><h3>Configured roles</h3><p>Review role priority, protection and assigned permissions.</p></div><button class="btn btn-quiet btn-small" id="rolesReload">↻ Reload</button></div>
+              <div class="table-wrap"><table><thead><tr><th>ROLE</th><th>KEY</th><th>PRIORITY</th><th>QUOTA CATEGORY</th><th>PROTECTION</th><th>PERMISSIONS</th></tr></thead><tbody id="roleRows"><tr><td colspan="6" class="empty-cell">No roles loaded.</td></tr></tbody></table></div>
+            </article>
+          </div>
+          <div class="role-tab-panel" data-role-panel="create" id="roleCreatePanel" style="display:none">
+            <article class="panel">
+              <div class="panel-head"><div><h3>Create a custom role</h3><p>Define its identity first, then choose only the permissions it needs.</p></div></div>
+              <form id="roleCreateForm" class="role-editor-form">
+                <div class="role-form-section"><div class="role-form-section-title">Role details</div><div class="role-form-fields">
+                  <label>Role key<input id="newRoleKey" type="text" pattern="[a-z][a-z0-9_]{1,40}" placeholder="e.g. event_moderator" required><small>Lowercase letters, numbers and underscores.</small></label>
+                  <label>Display name<input id="newRoleName" type="text" maxlength="80" placeholder="Role name" required></label>
+                  <label class="span-two">Description<input id="newRoleDescription" type="text" maxlength="500" placeholder="What is this role responsible for?"></label>
+                  <label>Priority<input id="newRolePriority" type="number" min="0" max="999" placeholder="0–999" required></label>
+                  <label>Quota category<select id="newRoleQuota"><option value="NONE">No quota category</option><option value="STAFF">Staff</option><option value="LOW_RANK">Low rank</option></select></label>
+                </div></div>
+                <div class="role-form-section"><div class="role-form-section-title">Permissions <span>Select the minimum access required.</span></div>
+                  <div class="permission-picker" id="newRolePermissionPicker"><button type="button" class="permission-picker-trigger" aria-expanded="false">Choose permissions <span class="picker-count">0 selected</span></button><div class="permission-picker-menu"><input class="permission-search" type="search" placeholder="Search permissions"><div class="permission-options"></div></div></div>
+                </div>
+                <div class="role-form-actions"><p class="section-note" id="roleCreateStatus" role="status"></p><button class="btn btn-primary" type="submit">Create role</button></div>
+              </form>
+            </article>
+          </div>
+          <div class="role-tab-panel" data-role-panel="edit" id="roleEditPanel" style="display:none">
+            <article class="panel">
+              <div class="panel-head"><div><h3>Edit a custom role</h3><p>Only change the fields you intend to update. Protected roles remain non-editable.</p></div></div>
+              <form id="roleEditForm" class="role-editor-form">
+                <div class="role-form-section"><div class="role-form-section-title">Select role and update details</div><div class="role-form-fields">
+                  <label>Existing role key<input id="editRoleKey" type="text" placeholder="Enter exact role key" required></label>
+                  <label>Display name<input id="editRoleName" type="text" maxlength="80" placeholder="Leave blank to keep current"></label>
+                  <label class="span-two">Description<input id="editRoleDescription" type="text" maxlength="500" placeholder="Leave blank to keep current"></label>
+                  <label>Priority<input id="editRolePriority" type="number" min="0" max="999" placeholder="Leave blank to keep current"></label>
+                  <label>Quota category<select id="editRoleQuota"><option value="">Keep current category</option><option value="NONE">No quota category</option><option value="STAFF">Staff</option><option value="LOW_RANK">Low rank</option></select></label>
+                  <label>Status<select id="editRoleActive"><option value="">Keep current status</option><option value="true">Active</option><option value="false">Inactive</option></select></label>
+                </div></div>
+                <div class="role-form-section"><div class="role-form-section-title">Replace permissions <span>Leave unchecked to preserve existing permissions.</span></div>
+                  <label class="inline-check role-replace-check"><input id="replaceRolePermissions" type="checkbox"> Replace the complete permission set</label>
+                  <div class="permission-picker" id="editRolePermissionPicker"><button type="button" class="permission-picker-trigger" aria-expanded="false">Choose replacement permissions <span class="picker-count">0 selected</span></button><div class="permission-picker-menu"><input class="permission-search" type="search" placeholder="Search permissions"><div class="permission-options"></div></div></div>
+                </div>
+                <div class="role-form-actions"><p class="section-note" id="roleEditStatus" role="status"></p><button class="btn btn-primary" type="submit">Save changes</button></div>
+              </form>
+            </article>
+          </div>
+          <div class="role-tab-panel" data-role-panel="assign" id="roleAssignPanel" style="display:none">
+            <article class="panel">
+              <div class="panel-head"><div><h3>Member role assignment</h3><p>Assign or remove a role for a member. Hierarchy and protected-role rules are enforced by the server.</p></div></div>
+              <form id="roleAssignForm" class="role-editor-form">
+                <div class="role-form-section"><div class="role-form-fields">
+                  <label>Member Discord ID<input id="roleTarget" type="text" placeholder="Discord user ID" required></label>
+                  <label>Role key<input id="roleKey" type="text" placeholder="Exact role key" required></label>
+                  <label class="span-two">Reason <span class="field-optional">Optional</span><input id="roleReason" type="text" maxlength="500" placeholder="Reason for this assignment change"></label>
+                </div></div>
+                <div class="role-form-actions"><p class="section-note" id="roleActionStatus" role="status"></p><div><button class="btn btn-primary" type="submit">Assign role</button> <button class="btn btn-quiet" type="button" id="roleRemoveBtn">Remove role</button></div></div>
+              </form>
+            </article>
+          </div>
+          <div class="role-tab-panel" data-role-panel="permissions" id="permissionCatalogPanel" style="display:none">
+            <article class="panel">
+              <div class="panel-head"><div><h3>Permission catalogue</h3><p>Available permission keys grouped by functional area. Use these when designing a role.</p></div></div>
+              <div id="permissionGroups" class="permission-groups"></div>
+            </article>
+          </div>
+        </div>
+      </section>
+      <section class="section-block" id="reports">
+        <div class="section-heading"><div><div class="eyebrow">DOCUMENTS</div><h2>Reports archive</h2></div><span class="section-note">Previously generated management reports</span></div>
+        <article class="panel reports-panel"><div class="panel-head"><div><h3>Saved reports</h3><p>Select any report to inspect its complete snapshot, metrics and ranked activity.</p></div><button class="btn btn-quiet btn-small" id="reportsRefresh">↻ Reload</button></div>
+          <div class="report-archive-toolbar"><span id="reportsCount">Loading reports…</span><select id="reportKindFilter" aria-label="Filter report type"><option value="">All report types</option><option value="WEEKLY">Weekly</option><option value="MONTHLY">Monthly</option><option value="MANUAL">Manual</option></select></div>
+          <div class="table-wrap"><table><thead><tr><th>REPORT</th><th>PERIOD</th><th>GENERATED</th><th>GENERATED BY</th><th>STATUS</th><th>ACTION</th></tr></thead><tbody id="reportsTable"><tr><td colspan="6" class="empty-cell">Connect to load the reports archive.</td></tr></tbody></table></div>
+          <div class="directory-footer"><span id="reportsPageLabel"> </span><div><button class="btn btn-quiet btn-small" id="reportsPrev" disabled>Previous</button><button class="btn btn-quiet btn-small" id="reportsNext" disabled>Next</button></div></div>
+        </article>
+      </section>
+      </section>
+      <section class="section-block" id="auditSection"><div class="section-heading"><div><div class="eyebrow">GOVERNANCE</div><h2>Recent audit activity</h2></div><span class="section-note">Authorised administrators</span></div><article class="panel"><div class="table-wrap"><table><thead><tr><th>DATE</th><th>ACTOR</th><th>ACTION</th><th>CATEGORY</th></tr></thead><tbody id="auditTable"><tr><td colspan="4" class="empty-cell">Audit access requires permission.</td></tr></tbody></table></div></article></section>
+      <footer><div class="footer-brand"><img src="./24th-logo.webp" alt=""> 24TH GUARD RIFLES</div><span>Management intelligence interface · <span id="footerYear"></span></span><span>Authorised personnel only</span></footer>
+    </main>
+  </div>
+  <div class="report-detail-backdrop" id="reportDetailBackdrop" hidden><section class="report-detail-modal" role="dialog" aria-modal="true" aria-labelledby="reportDetailTitle"><header class="report-detail-header"><div><div class="eyebrow">ARCHIVED REPORT</div><h2 id="reportDetailTitle">Report details</h2><p id="reportDetailSubtitle"></p></div><button type="button" class="btn btn-quiet" id="reportDetailClose">Close ×</button></header><div id="reportDetailBody" class="report-detail-body"><div class="empty-cell">Select a report to view its details.</div></div></section></div>
+  <div class="modal-backdrop" id="loginModal"><div class="api-modal"><div class="modal-mark"><img src="./24th-logo.webp" alt=""></div><div class="eyebrow">24TH GUARD RIFLES</div><h2>Sign in to command</h2><div class="modal-error" id="loginError"></div><a class="btn btn-primary connect-btn" href="/auth/discord">Continue with Discord <span>→</span></a></div></div>
+  <div class="toast" id="toast" role="status"></div>
+</body>
+</html>

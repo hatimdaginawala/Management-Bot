@@ -1,6 +1,7 @@
 import * as roleRepo from '../db/repositories/role.repository.js';
 import * as userRepo from '../db/repositories/user.repository.js';
 import * as roleAssignmentRepo from '../db/repositories/roleAssignment.repository.js';
+import * as permissionRepo from '../db/repositories/permission.repository.js';
 import { audit } from '../utils/audit.js';
 import {
   ConflictError,
@@ -72,7 +73,7 @@ export async function createRole(actorId, payload) {
     );
   }
 
-  validatePermissionsShape(permissions);
+  await validatePermissionsAgainstCatalog(permissions);
 
   const existing = await roleRepo.findByKey(key);
   if (existing) throw new ConflictError('Role key "' + key + '" already exists.');
@@ -132,7 +133,7 @@ export async function editRole(actorId, key, patch) {
     updates.description = patch.description;
   }
   if (patch.permissions !== undefined) {
-    validatePermissionsShape(patch.permissions);
+    await validatePermissionsAgainstCatalog(patch.permissions);
     updates.permissions = patch.permissions;
   }
   if (patch.priority !== undefined) {
@@ -324,6 +325,25 @@ function validatePermissionsShape(permissions) {
     }
     if (!/^(\*|[a-z][a-z0-9_]*(\.[a-z0-9_]+|\.[a-z0-9_*]+)?)$/.test(p)) {
       throw new ValidationError('Permission has invalid format: ' + p);
+    }
+  }
+}
+
+async function validatePermissionsAgainstCatalog(permissions) {
+  validatePermissionsShape(permissions);
+  const keys = await permissionRepo.getAllKeys();
+  const known = new Set(keys);
+  for (const permission of permissions) {
+    if (permission === '*') continue;
+    if (permission.endsWith('.*')) {
+      const prefix = permission.slice(0, -1);
+      if (!keys.some((key) => key.startsWith(prefix))) {
+        throw new ValidationError('Unknown permission wildcard: ' + permission);
+      }
+      continue;
+    }
+    if (!known.has(permission)) {
+      throw new ValidationError('Unknown permission: ' + permission);
     }
   }
 }

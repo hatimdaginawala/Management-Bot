@@ -8,6 +8,7 @@ import {
   ConflictError,
 } from '../utils/errors.js';
 import logger from '../config/logger.js';
+import { db } from '../db/client.js';
 
 /**
  * Attendance service. Public API unchanged.
@@ -24,6 +25,7 @@ export async function listAttendance({
   from,
   to,
   includeInactive = false,
+  active,
   page = 1,
   pageSize = 50,
 } = {}) {
@@ -37,6 +39,7 @@ export async function listAttendance({
     from,
     to,
     includeInactive,
+    active,
     page,
     pageSize,
   });
@@ -50,15 +53,28 @@ export async function listAttendance({
   };
 }
 
-export async function getAttendanceHistory(discordId, { limit = 50 } = {}) {
+export async function getAttendanceHistory(discordId, {
+  page = 1,
+  pageSize = 50,
+  limit,
+} = {}) {
   const user = await userRepo.findByDiscordId(discordId);
   if (!user) throw new NotFoundError('User', { discordId });
 
-  const records = await attendanceRepo.historyForDiscordId(discordId, { limit });
-  const activeCount = records.filter((r) => r.active).length;
-  const inactiveCount = records.length - activeCount;
+  page = Math.max(1, Number(page) || 1);
+  pageSize = Math.min(200, Math.max(1, Number(limit ?? pageSize) || 50));
+  const result = await attendanceRepo.historyForDiscordId(discordId, { page, pageSize });
 
-  return { user, records, activeCount, inactiveCount };
+  return {
+    user,
+    records: result.items,
+    total: result.total,
+    page,
+    pageSize,
+    totalPages: Math.max(1, Math.ceil(result.total / pageSize)),
+    activeCount: result.activeCount,
+    inactiveCount: result.inactiveCount,
+  };
 }
 
 export async function attendanceStats({
@@ -67,6 +83,8 @@ export async function attendanceStats({
   to,
   limit = 10,
 } = {}) {
+  limit = Math.min(100, Math.max(1, Number(limit) || 10));
+
   if (mode === 'total') {
     const counts = await attendanceRepo.distinctCountsInRange({ from, to });
     return { mode, total: counts.total };
@@ -85,23 +103,14 @@ export async function attendanceStats({
   }
 
   if (mode === 'byWeek') {
-    // Aggregation by ISO week is not exposed via the repository yet.
-    // Fall back to loading rows and grouping in JS for now.
-    const { items } = await attendanceRepo.list({ from, to, pageSize: 200 });
-    const buckets = new Map();
-    for (const r of items) {
-      const { year, week } = isoWeekParts(new Date(r.event_at));
-      const key = year + '-' + String(week).padStart(2, '0');
-      buckets.set(key, (buckets.get(key) || 0) + 1);
-    }
-    const rows = Array.from(buckets.entries()).map(([k, count]) => {
-      const [year, week] = k.split('-');
-      return { _id: { year: Number(year), week: Number(week) }, count };
-    });
-    rows.sort((a, b) =>
-      b._id.year - a._id.year || b._id.week - a._id.week
-    );
-    return { mode, rows: rows.slice(0, limit) };
+    const rows = await attendanceRepo.countByIsoWeekInRange({ from, to, limit });
+    return {
+      mode,
+      rows: rows.map((r) => ({
+        _id: { year: r.year, week: r.week },
+        count: r.count,
+      })),
+    };
   }
 
   throw new ValidationError('Unknown stats mode: ' + mode);
@@ -129,22 +138,26 @@ export async function addManualAttendance(actorDiscordId, {
   if (!event) throw new NotFoundError('Event', { id: String(eventId) });
   if (!user) throw new NotFoundError('User', { discordId: userDiscordId });
 
-  if (event.status !== 'APPROVED') {
-    throw new ConflictError('Attendance can only be added to APPROVED events.');
-  }
   if (event.host_discord_id === userDiscordId) {
     throw new ValidationError('The host cannot be added as an attendee.');
   }
 
-  const record = await attendanceRepo.upsertManual({
-    eventId: event.id,
-    eventTypeKey: event.event_type_key,
-    userId: user.id,
-    discordId: user.discord_id,
-    robloxId: user.roblox_id ?? null,
-    eventAt: event.created_at,
-    addedBy: actorDiscordId,
-    reason,
+  const record = await db.transaction(async (trx) => {
+    const currentEvent = await trx('events').where({ id: event.id }).forUpdate().first();
+    if (!currentEvent) throw new NotFoundError('Event', { id: String(eventId) });
+    if (currentEvent.status !== 'APPROVED') {
+      throw new ConflictError('Attendance can only be added to APPROVED events.');
+    }
+    return attendanceRepo.upsertManual({
+      eventId: currentEvent.id,
+      eventTypeKey: currentEvent.event_type_key,
+      userId: user.id,
+      discordId: user.discord_id,
+      robloxId: user.roblox_id ?? null,
+      eventAt: currentEvent.created_at,
+      addedBy: actorDiscordId,
+      reason,
+    }, trx);
   });
 
   await audit({
@@ -205,11 +218,23 @@ export async function removeManualAttendance(actorDiscordId, {
   // Already inactive → no-op
   if (!existing.active) return existing;
 
-  const removed = await attendanceRepo.deactivate(event.id, user.id, {
-    removedBy: actorDiscordId,
-    reason: reason.trim(),
+  const removed = await db.transaction(async (trx) => {
+    const currentEvent = await trx('events').where({ id: event.id }).forUpdate().first();
+    if (!currentEvent) throw new NotFoundError('Event', { id: String(eventId) });
+    return attendanceRepo.deactivate(event.id, user.id, {
+      removedBy: actorDiscordId,
+      reason: reason.trim(),
+    }, trx);
   });
-  if (!removed) return existing;
+  if (!removed) {
+    const current = await attendanceRepo.list({
+      userDiscordId,
+      eventId: event.id,
+      includeInactive: true,
+      pageSize: 1,
+    });
+    return current.items[0] ?? existing;
+  }
 
   await audit({
     actorId: actorDiscordId,
@@ -243,21 +268,3 @@ export async function countAttendanceForEvent(eventId) {
   return attendanceRepo.countActiveForEvent(eventId);
 }
 
-// ============================================================
-//  Internal helpers
-// ============================================================
-
-function isoWeekParts(date) {
-  const d = new Date(Date.UTC(
-    date.getUTCFullYear(),
-    date.getUTCMonth(),
-    date.getUTCDate()
-  ));
-  const dayNum = d.getUTCDay() || 7;
-  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
-
-  const year = d.getUTCFullYear();
-  const yearStart = new Date(Date.UTC(year, 0, 1));
-  const week = Math.ceil(((d - yearStart) / 86_400_000 + 1) / 7);
-  return { year, week };
-}

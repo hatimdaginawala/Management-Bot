@@ -144,7 +144,7 @@ async function startRemoveFlow(interaction, ctx) {
 }
 
 async function startRecoverFlow(interaction, ctx) {
-  await assertPermission(interaction, 'strikes.remove');
+  await assertPermission(interaction, 'strikes.recover');
 
   const menu = new UserSelectMenuBuilder()
     .setCustomId('strike:recover:user')

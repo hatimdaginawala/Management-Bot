@@ -70,12 +70,13 @@ async function handleHistory(interaction, ctx, params = {}) {
   await assertPermission(interaction, 'attendance.view');
 
   const targetUser = params.user ?? interaction.options?.getUser?.('user') ?? interaction.user;
-  const limit = params.limit ?? interaction.options?.getInteger?.('limit') ?? 50;
+  const pageSize = 10;
+  const result = await attendanceService.getAttendanceHistory(targetUser.id, {
+    page: params.page ?? 1,
+    pageSize,
+  });
 
-  const { records, activeCount, inactiveCount } =
-    await attendanceService.getAttendanceHistory(targetUser.id, { limit });
-
-  if (records.length === 0) {
+  if (result.total === 0) {
     return replyOrUpdate(interaction, {
       embeds: [infoEmbed({
         title: 'No History',
@@ -85,23 +86,32 @@ async function handleHistory(interaction, ctx, params = {}) {
     });
   }
 
-  const lines = records.map((r) => {
-    const ts = Math.floor(new Date(r.event_at).getTime() / 1000);
-    const emoji = r.active ? '🟢' : '🔴';
-    const reason = r.reason ? ' — ' + r.reason : '';
-    return emoji + ' `' + r.event_type_key + '` — <t:' + ts + ':f>' + reason;
-  });
+  if (!interaction.deferred && !interaction.replied) {
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+  }
 
-  return replyOrUpdate(interaction, {
-    embeds: [infoEmbed({
-      title: 'Attendance History for ' + targetUser.username,
-      description: lines.join('\n'),
-      fields: [
-        { name: 'Active', value: String(activeCount), inline: true },
-        { name: 'Removed', value: String(inactiveCount), inline: true },
-      ],
-    })],
-    flags: MessageFlags.Ephemeral,
+  await paginate(interaction, {
+    totalPages: result.totalPages,
+    renderPage: async (page) => {
+      const pageResult = await attendanceService.getAttendanceHistory(targetUser.id, {
+        page,
+        pageSize,
+      });
+      const lines = pageResult.records.map((r) => {
+        const ts = Math.floor(new Date(r.event_at).getTime() / 1000);
+        const status = r.active ? 'ACTIVE' : 'REMOVED';
+        const reason = r.reason ? ' — ' + r.reason : '';
+        return (r.active ? '🟢' : '🔴') + ' `' + r.event_type_key + '` — <t:' + ts + ':f> — ' + status + reason;
+      });
+      return infoEmbed({
+        title: 'Attendance History for ' + targetUser.username + ' (' + pageResult.total + ' total)',
+        description: lines.join('\n'),
+        fields: [
+          { name: 'Active (all history)', value: String(pageResult.activeCount), inline: true },
+          { name: 'Removed (all history)', value: String(pageResult.inactiveCount), inline: true },
+        ],
+      });
+    },
   });
 }
 
@@ -113,7 +123,7 @@ async function handleStats(interaction, ctx, params = {}) {
   const toRaw = params.to ?? interaction.options?.getString?.('to');
 
   const from = fromRaw ? new Date(fromRaw) : undefined;
-  const to = toRaw ? new Date(toRaw + 'T23:59:59.999Z') : undefined;
+  const to = toRaw ? new Date(new Date(toRaw + 'T00:00:00.000Z').getTime() + 86_400_000) : undefined;
 
   const result = await attendanceService.attendanceStats({ mode, from, to, limit: 10 });
 

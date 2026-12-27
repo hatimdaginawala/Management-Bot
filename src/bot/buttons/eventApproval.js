@@ -60,13 +60,6 @@ const { event, alreadyApproved } = await eventService.approveEvent(
     });
   }
 
-  await dmHost(interaction.client, event, {
-    title: 'Event Approved',
-    color: COLORS.SUCCESS,
-    approverId: interaction.user.id,
-    extraLine: 'Your event has been approved. Attendance has been credited.',
-  });
-
   const ts = Math.floor(new Date(event.created_at).getTime() / 1000);
   return interaction.reply({
     embeds: [successEmbed({
@@ -151,15 +144,6 @@ if (approverId) {
     inline: true,
   });
 }
-// After DMing the host, also DM the cohost if set
-if (event.cohost_discord_id && event.cohost_discord_id !== event.host_discord_id) {
-  try {
-    const cohostUser = await client.users.fetch(event.cohost_discord_id).catch(() => null);
-    if (cohostUser) {
-      await cohostUser.send({ embeds: [embed] });
-    }
-  } catch {}
-}
     if (reason) {
       fields.push({ name: 'Reason', value: reason, inline: false });
     }
@@ -173,6 +157,15 @@ if (event.cohost_discord_id && event.cohost_discord_id !== event.host_discord_id
     if (extraLine) embed.setDescription(extraLine);
 
     await user.send({ embeds: [embed] });
+    if (event.cohost_discord_id && event.cohost_discord_id !== hostId) {
+      try {
+        const cohostUser = await client.users.fetch(event.cohost_discord_id);
+        await cohostUser.send({ embeds: [EmbedBuilder.from(embed)] });
+        logger.info({ cohostId: event.cohost_discord_id, eventId: event.id }, 'Event co-host DM sent');
+      } catch (err) {
+        logger.warn({ cohostId: event.cohost_discord_id, eventId: event.id, err: err.message }, 'Could not DM event co-host');
+      }
+    }
     logger.info({ hostId, title }, 'Event outcome DM sent');
   } catch (err) {
     logger.warn(

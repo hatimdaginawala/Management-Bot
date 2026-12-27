@@ -25,7 +25,7 @@ export async function createEvent(req, res) {
     proofUrl: req.body.proofUrl,
     notes: req.body.notes,
   });
-  res.status(201).json({ success: true, data: event.toObject() });
+  res.status(201).json({ success: true, data: event });
 }
 
 export async function approveEvent(req, res) {

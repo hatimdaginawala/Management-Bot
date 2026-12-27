@@ -53,7 +53,6 @@ export async function ensurePresent(data) {
 export async function ensurePresentBatch(rows, trx = null) {
   if (!rows || rows.length === 0) return { created: 0, skipped: 0 };
   return withDbErrors(async () => {
-    const conn = trx ?? db;
     let created = 0;
     let skipped = 0;
 
@@ -67,7 +66,21 @@ export async function ensurePresentBatch(rows, trx = null) {
           .where({ event_id: data.eventId, user_id: data.userId })
           .first();
         if (existing) {
-          skipped++;
+          if (!existing.active) {
+            await useTrx('attendance')
+              .where({ id: existing.id, active: false })
+              .update({
+                active: true,
+                status: data.status ?? 'PRESENT',
+                removed_by: null,
+                reason: null,
+                discord_id: data.discordId,
+                roblox_id: data.robloxId ?? null,
+              });
+            created++;
+          } else {
+            skipped++;
+          }
           continue;
         }
         await useTrx('attendance').insert({
@@ -92,10 +105,17 @@ export async function ensurePresentBatch(rows, trx = null) {
   }, { ...CTX, method: 'ensurePresentBatch' });
 }
 
-export async function deleteByEvent(eventId, trx = db) {
+export async function deactivateByEvent(eventId, { removedBy = 'system', reason = 'Event attendance reversed' } = {}, trx = db) {
   return withDbErrors(async () => {
-    return trx('attendance').where({ event_id: eventId }).delete();
-  }, { ...CTX, method: 'deleteByEvent' });
+    return trx('attendance')
+      .where({ event_id: eventId, active: true })
+      .update({
+        active: false,
+        status: 'MANUAL_REMOVED',
+        removed_by: removedBy,
+        reason,
+      });
+  }, { ...CTX, method: 'deactivateByEvent' });
 }
 
 
@@ -104,9 +124,9 @@ export async function deleteByEvent(eventId, trx = db) {
  * Soft-remove a single attendance row (manual removal by admin).
  * Idempotent: already-inactive rows are untouched.
  */
-export async function deactivate(eventId, userId, { removedBy, reason }) {
+export async function deactivate(eventId, userId, { removedBy, reason }, trx = db) {
   return withDbErrors(async () => {
-    const affected = await db('attendance')
+    const affected = await trx('attendance')
       .where({ event_id: eventId, user_id: userId, active: true })
       .update({
         active: false,
@@ -122,41 +142,41 @@ export async function deactivate(eventId, userId, { removedBy, reason }) {
  * Manual add — reactivates or inserts a MANUAL_ADDED row.
  * Used by the /attendance add flow.
  */
-export async function upsertManual(data) {
+export async function upsertManual(data, trx = null) {
   return withDbErrors(async () => {
-    const existing = await db('attendance')
-      .where({ event_id: data.eventId, user_id: data.userId })
-      .first();
-
-    if (existing) {
-      await db('attendance')
-        .where({ id: existing.id })
-        .update({
+    const write = async (connection) => {
+      await connection('attendance')
+        .insert({
+          event_id: data.eventId,
+          event_type_key: data.eventTypeKey,
+          user_id: data.userId,
+          discord_id: data.discordId,
+          roblox_id: data.robloxId ?? null,
+          event_at: data.eventAt,
+          status: 'MANUAL_ADDED',
+          active: true,
+          added_by: data.addedBy,
+          removed_by: null,
+          reason: data.reason ?? null,
+        })
+        .onConflict(['event_id', 'user_id'])
+        .merge({
+          event_type_key: data.eventTypeKey,
+          discord_id: data.discordId,
+          roblox_id: data.robloxId ?? null,
           active: true,
           status: 'MANUAL_ADDED',
           added_by: data.addedBy,
           removed_by: null,
           reason: data.reason ?? null,
-          roblox_id: data.robloxId ?? existing.roblox_id,
         });
-      const row = await db('attendance').where({ id: existing.id }).first();
-      return convertRow(row, { booleanFields: BOOLEAN_FIELDS });
-    }
 
-    const [id] = await db('attendance').insert({
-      event_id: data.eventId,
-      event_type_key: data.eventTypeKey,
-      user_id: data.userId,
-      discord_id: data.discordId,
-      roblox_id: data.robloxId ?? null,
-      event_at: data.eventAt,
-      status: 'MANUAL_ADDED',
-      active: true,
-      added_by: data.addedBy,
-      reason: data.reason ?? null,
-    });
-    const row = await db('attendance').where({ id }).first();
-    return convertRow(row, { booleanFields: BOOLEAN_FIELDS });
+      const row = await connection('attendance')
+        .where({ event_id: data.eventId, user_id: data.userId })
+        .first();
+      return convertRow(row, { booleanFields: BOOLEAN_FIELDS });
+    };
+    return trx ? write(trx) : db.transaction(write);
   }, { ...CTX, method: 'upsertManual' });
 }
 
@@ -171,17 +191,18 @@ export async function list({
   from,
   to,
   includeInactive = false,
+  active,
   page = 1,
   pageSize = 50,
 } = {}) {
   return withDbErrors(async () => {
     const q = db('attendance');
-    if (!includeInactive) q.where('active', true);
+    if (typeof active === 'boolean') q.where('active', active);    else if (!includeInactive) q.where('active', true);
     if (userDiscordId) q.where('discord_id', userDiscordId);
     if (eventId) q.where('event_id', eventId);
     if (eventTypeKey) q.where('event_type_key', eventTypeKey.toLowerCase());
     if (from) q.where('event_at', '>=', from);
-    if (to) q.where('event_at', '<=', to);
+    if (to) q.where('event_at', '<', to);
 
     const [countRow] = await q.clone().count({ count: '*' });
     const total = Number(countRow.count);
@@ -200,13 +221,25 @@ export async function list({
 /**
  * Attendance history for a single user, including removed rows.
  */
-export async function historyForDiscordId(discordId, { limit = 50 } = {}) {
+export async function historyForDiscordId(discordId, { page = 1, pageSize = 50 } = {}) {
   return withDbErrors(async () => {
-    const rows = await db('attendance')
-      .where({ discord_id: discordId })
+    const q = db('attendance').where({ discord_id: discordId });
+    const [countRow] = await q.clone().count({ count: '*' });
+    const [activeRow] = await q.clone().where({ active: true }).count({ count: '*' });
+    const total = Number(countRow.count);
+    const activeCount = Number(activeRow.count);
+    const offset = (Math.max(1, page) - 1) * pageSize;
+    const rows = await q
+      .clone()
       .orderBy('event_at', 'desc')
-      .limit(Math.min(200, Math.max(1, limit)));
-    return convertRows(rows, { booleanFields: BOOLEAN_FIELDS });
+      .limit(pageSize)
+      .offset(offset);
+    return {
+      items: convertRows(rows, { booleanFields: BOOLEAN_FIELDS }),
+      total,
+      activeCount,
+      inactiveCount: total - activeCount,
+    };
   }, { ...CTX, method: 'historyForDiscordId' });
 }
 
@@ -216,13 +249,35 @@ export async function historyForDiscordId(discordId, { limit = 50 } = {}) {
  */
 export async function countActiveForUserInRange(userId, { from, to }) {
   return withDbErrors(async () => {
-    const [row] = await db('attendance')
-      .where({ user_id: userId, active: true })
-      .where('event_at', '>=', from)
-      .where('event_at', '<', to)
-      .count({ count: '*' });
+    const q = db('attendance').where({ user_id: userId, active: true });
+    if (from) q.where('event_at', '>=', from);
+    if (to) q.where('event_at', '<', to);
+    const [row] = await q.count({ count: '*' });
     return Number(row.count);
   }, { ...CTX, method: 'countActiveForUserInRange' });
+}
+
+/**
+ * Aggregate all active attendance rows by ISO week.
+ * MySQL YEARWEEK(..., 3) uses ISO-8601 week numbering.
+ */
+export async function countByIsoWeekInRange({ from, to, limit = 10 } = {}) {
+  return withDbErrors(async () => {
+    const q = db('attendance').where('active', true);
+    if (from) q.where('event_at', '>=', from);
+    if (to) q.where('event_at', '<', to);
+    const rows = await q
+      .select(db.raw('YEARWEEK(??, 3) as iso_week', ['event_at']))
+      .count({ count: '*' })
+      .groupBy('iso_week')
+      .orderBy('iso_week', 'desc')
+      .limit(limit);
+    return rows.map((r) => ({
+      year: Math.floor(Number(r.iso_week) / 100),
+      week: Number(r.iso_week) % 100,
+      count: Number(r.count),
+    }));
+  }, { ...CTX, method: 'countByIsoWeekInRange' });
 }
 
 /**
@@ -244,7 +299,7 @@ export async function topAttendeesInRange({ from, to, limit = 10 }) {
   return withDbErrors(async () => {
     const q = db('attendance').where('active', true);
     if (from) q.where('event_at', '>=', from);
-    if (to) q.where('event_at', '<=', to);
+    if (to) q.where('event_at', '<', to);
     const rows = await q
       .groupBy('discord_id')
       .select('discord_id')
@@ -262,7 +317,7 @@ export async function countByTypeInRange({ from, to }) {
   return withDbErrors(async () => {
     const q = db('attendance').where('active', true);
     if (from) q.where('event_at', '>=', from);
-    if (to) q.where('event_at', '<=', to);
+    if (to) q.where('event_at', '<', to);
     const rows = await q
       .groupBy('event_type_key')
       .select('event_type_key')
@@ -279,7 +334,7 @@ export async function distinctCountsInRange({ from, to } = {}) {
   return withDbErrors(async () => {
     const q = db('attendance').where('active', true);
     if (from) q.where('event_at', '>=', from);
-    if (to) q.where('event_at', '<=', to);
+    if (to) q.where('event_at', '<', to);
 
     const [totalRow] = await q.clone().count({ count: '*' });
     const [distinctUsers] = await q.clone().countDistinct({ count: 'user_id' });

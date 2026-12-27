@@ -89,15 +89,13 @@ export async function create(data) {
  * written (patch semantics). Returns the updated row, or null if the
  * user does not exist.
  */
-export async function updateById(id, data) {
+export async function updateById(id, data, trx = db) {
   return withDbErrors(async () => {
     const patch = mapToColumns(data);
-    if (Object.keys(patch).length === 0) {
-      const existing = await db('users').where({ id }).first();
-      return convertRow(existing, { booleanFields: BOOLEAN_FIELDS });
+    if (Object.keys(patch).length > 0) {
+      await trx('users').where({ id }).update(patch);
     }
-    await db('users').where({ id }).update(patch);
-    const row = await db('users').where({ id }).first();
+    const row = await trx('users').where({ id }).first();
     return convertRow(row, { booleanFields: BOOLEAN_FIELDS });
   }, { ...CTX, method: 'updateById' });
 }
@@ -116,6 +114,24 @@ export async function updateByDiscordId(discordId, data) {
     const row = await db('users').where({ discord_id: discordId }).first();
     return convertRow(row, { booleanFields: BOOLEAN_FIELDS });
   }, { ...CTX, method: 'updateByDiscordId' });
+}
+
+/**
+ * Clear expired temporary quota exemptions.
+ * Permanent exemptions (quota_exempt_until IS NULL) are preserved.
+ */
+export async function expireQuotaExemptions(asOf = new Date()) {
+  return withDbErrors(async () => {
+    return db('users')
+      .where({ quota_exempt: true })
+      .whereNotNull('quota_exempt_until')
+      .where('quota_exempt_until', '<=', asOf)
+      .update({
+        quota_exempt: false,
+        quota_exempt_until: null,
+        quota_exempt_reason: null,
+      });
+  }, { ...CTX, method: 'expireQuotaExemptions' });
 }
 
 /**
@@ -179,7 +195,7 @@ export async function list({
         .select('user_id')
         .where({ status: 'APPROVED' })
         .where('start_at', '<=', now)
-        .where('end_at', '>=', now);
+        .where('end_at', '>', now);
       if (onLeave) baseQuery.whereIn('users.id', subquery);
       else baseQuery.whereNotIn('users.id', subquery);
     }

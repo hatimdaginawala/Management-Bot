@@ -27,28 +27,37 @@ export async function findById(id) {
  */
 export async function ensureQuotaStrike(data, trx = db) {
   return withDbErrors(async () => {
-    const existing = await trx('strikes')
-      .where({
+    const ensure = async (executor) => {
+      // The user row is the stable serialization point. Locking it makes
+      // concurrent check-then-insert calls for this user execute in order.
+      await executor('users').where({ id: data.userId }).forUpdate().first();
+
+      const existing = await executor('strikes')
+        .where({
+          user_id: data.userId,
+          type: 'QUOTA_MISSED',
+          quota_period_key: data.quotaPeriodKey,
+        })
+        .first();
+      if (existing) {
+        return { created: false, row: convertRow(existing, { booleanFields: BOOLEAN_FIELDS }) };
+      }
+
+      const [id] = await executor('strikes').insert({
         user_id: data.userId,
+        discord_id: data.discordId,
         type: 'QUOTA_MISSED',
         quota_period_key: data.quotaPeriodKey,
-      })
-      .first();
-    if (existing) {
-      return { created: false, row: convertRow(existing, { booleanFields: BOOLEAN_FIELDS }) };
-    }
-    const [id] = await trx('strikes').insert({
-      user_id: data.userId,
-      discord_id: data.discordId,
-      type: 'QUOTA_MISSED',
-      quota_period_key: data.quotaPeriodKey,
-      reason: data.reason,
-      issued_by: data.issuedBy ?? 'system',
-      issued_at: new Date(),
-      status: 'ACTIVE',
-    });
-    const row = await trx('strikes').where({ id }).first();
-    return { created: true, row: convertRow(row, { booleanFields: BOOLEAN_FIELDS }) };
+        reason: data.reason,
+        issued_by: data.issuedBy ?? 'system',
+        issued_at: new Date(),
+        status: 'ACTIVE',
+      });
+      const row = await executor('strikes').where({ id }).first();
+      return { created: true, row: convertRow(row, { booleanFields: BOOLEAN_FIELDS }) };
+    };
+
+    return trx === db ? db.transaction(ensure) : ensure(trx);
   }, { ...CTX, method: 'ensureQuotaStrike' });
 }
 
@@ -138,7 +147,7 @@ export async function recoverOldestAtomic(userId, { resolvedBy, reason, periodKe
       .orderBy('issued_at', 'asc')
       .first();
     if (!row) return null;
-    await trx('strikes')
+    const affected = await trx('strikes')
       .where({ id: row.id, status: 'ACTIVE' })
       .update({
         status: 'RECOVERED',
@@ -147,6 +156,7 @@ export async function recoverOldestAtomic(userId, { resolvedBy, reason, periodKe
         resolution_reason: reason,
         recovered_in_period_key: periodKey,
       });
+    if (affected === 0) return null;
     const updated = await trx('strikes').where({ id: row.id }).first();
     return convertRow(updated, { booleanFields: BOOLEAN_FIELDS });
   }, { ...CTX, method: 'recoverOldestAtomic' });
@@ -184,9 +194,9 @@ export async function countActiveForUser(discordId) {
  * Bulk cancel every ACTIVE strike for a user (D10 rejoin reset).
  * Returns the number affected.
  */
-export async function cancelAllActiveForUser(userId, { resolvedBy, reason }) {
+export async function cancelAllActiveForUser(userId, { resolvedBy, reason }, trx = db) {
   return withDbErrors(async () => {
-    return db('strikes')
+    return trx('strikes')
       .where({ user_id: userId, status: 'ACTIVE' })
       .update({
         status: 'CANCELLED',
@@ -205,7 +215,7 @@ export async function aggregateByStatusInWindow({ from, to } = {}) {
   return withDbErrors(async () => {
     const q = db('strikes');
     if (from) q.where('issued_at', '>=', from);
-    if (to) q.where('issued_at', '<=', to);
+    if (to) q.where('issued_at', '<', to);
     const rows = await q.groupBy('status').select('status').count({ count: '*' });
     const out = {};
     for (const r of rows) out[r.status] = Number(r.count);
@@ -220,7 +230,7 @@ export async function countIssuedInWindow({ from, to }) {
   return withDbErrors(async () => {
     const q = db('strikes');
     if (from) q.where('issued_at', '>=', from);
-    if (to) q.where('issued_at', '<=', to);
+    if (to) q.where('issued_at', '<', to);
     const [row] = await q.count({ count: '*' });
     return Number(row.count);
   }, { ...CTX, method: 'countIssuedInWindow' });
@@ -233,7 +243,7 @@ export async function countRecoveredInWindow({ from, to }) {
   return withDbErrors(async () => {
     const q = db('strikes').where('status', 'RECOVERED');
     if (from) q.where('resolved_at', '>=', from);
-    if (to) q.where('resolved_at', '<=', to);
+    if (to) q.where('resolved_at', '<', to);
     const [row] = await q.count({ count: '*' });
     return Number(row.count);
   }, { ...CTX, method: 'countRecoveredInWindow' });

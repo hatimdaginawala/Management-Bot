@@ -145,11 +145,17 @@ export async function getMemberHistory(discordId, { limit = 20 } = {}) {
   const user = await userRepo.findByDiscordId(discordId);
   if (!user) return null;
 
-  const [rankChanges, attendance, strikes] = await Promise.all([
+  const [rankChanges, attendanceResult, strikes] = await Promise.all([
     rankHistoryRepo.listForUser(user.id, { limit }),
-    attendanceRepo.historyForDiscordId(discordId, { limit }),
+    attendanceRepo.historyForDiscordId(discordId, { page: 1, pageSize: limit }),
     strikeRepo.historyForUser(discordId, { limit }),
   ]);
+
+  // The SQL attendance repository returns a paginated result object,
+  // unlike the former Mongoose implementation which returned an array.
+  const attendance = Array.isArray(attendanceResult)
+    ? attendanceResult
+    : (attendanceResult?.items ?? []);
 
   const events = [
     ...rankChanges.map((r) => ({ at: r.changed_at, kind: 'rank_change', data: r })),

@@ -1,0 +1,63 @@
+name: Repair branch checks
+
+on:
+  push:
+    branches:
+      - "repair/**"
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  syntax-and-mysql-tests:
+    name: Install, syntax-check and run isolated MySQL tests
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: guard24_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      NODE_ENV: test
+      MONGODB_URI: mongodb://127.0.0.1:27017/unused-test
+      MYSQL_HOST: 127.0.0.1
+      MYSQL_PORT: 3306
+      MYSQL_USER: root
+      MYSQL_PASSWORD: root
+      MYSQL_DATABASE: guard24_test
+      MYSQL_TEST_DATABASE: guard24_test
+      DISCORD_TOKEN: test-token
+      DISCORD_CLIENT_ID: test-client
+      DISCORD_GUILD_ID: test-guild
+      ROBLOX_GROUP_ID: test-group
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Check JavaScript syntax
+        run: |
+          find src scripts knex tests -type f -name "*.js" -print0 \
+            | xargs -0 -n1 node --check
+      - name: Apply migrations to isolated test database
+        run: npx knex --knexfile knexfile.js migrate:latest --env test
+      - name: Trust the isolated MySQL test CA
+        run: |
+          mysql_container="$(docker ps -q --filter ancestor=mysql:8.4 | head -n1)"
+          docker cp "$mysql_container:/var/lib/mysql/ca.pem" "$RUNNER_TEMP/mysql-ca.pem"
+          echo "NODE_EXTRA_CA_CERTS=$RUNNER_TEMP/mysql-ca.pem" >> "$GITHUB_ENV"
+      - name: Run focused MySQL integration tests
+        run: npm run test:mysql

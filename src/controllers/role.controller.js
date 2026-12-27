@@ -21,13 +21,13 @@ export async function createRole(req, res) {
     priority: req.body.priority,
     quotaCategory: req.body.quotaCategory,
   });
-  res.status(201).json({ success: true, data: role.toObject() });
+  res.status(201).json({ success: true, data: role });
 }
 
 export async function editRole(req, res) {
   const patch = req.body.patch ?? req.body;
   const role = await roleService.editRole(req.body.actorId, req.params.key, patch);
-  res.json({ success: true, data: role.toObject() });
+  res.json({ success: true, data: role });
 }
 
 export async function deleteRole(req, res) {

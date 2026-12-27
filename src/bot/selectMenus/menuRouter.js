@@ -5,6 +5,7 @@ import { CATALOG, getAction } from '../menus/catalog.js';
 import { filterActionsByPermission, renderMenu } from '../menus/render.js';
 import { dispatch } from '../menus/dispatch.js';
 import { errorEmbed } from '../embedBuilders.js';
+import logger from '../../config/logger.js';
 
 /**
  * CustomId shapes:
@@ -61,7 +62,11 @@ async function ephemeralError(interaction, message) {
     if (interaction.deferred && !interaction.replied) return interaction.editReply(payload);
     if (interaction.replied) return interaction.followUp(payload);
     return interaction.reply(payload);
-  } catch {
+  } catch (err) {
+    logger.warn(
+      { err: err.message, customId: interaction.customId },
+      'Menu router error response failed'
+    );
     return null;
   }
 }

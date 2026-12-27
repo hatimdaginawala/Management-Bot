@@ -286,7 +286,7 @@ export const CATALOG = Object.freeze({
         key: 'recover',
         label: 'Recover Strike',
         description: 'Mark an active strike as recovered.',
-        permission: 'strikes.remove',
+        permission: 'strikes.recover',
         mode: 'route',
         module: 'strike',
         fn: 'recover',
