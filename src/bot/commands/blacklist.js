@@ -1,9 +1,6 @@
 import { SlashCommandBuilder, MessageFlags } from 'discord.js';
 import * as blacklistService from '../../services/blacklist.service.js';
 import { infoEmbed, successEmbed, errorEmbed } from '../embedBuilders.js';
-import { AuthorizationError } from '../../utils/errors.js';
-import * as permissionService from '../../services/permission.service.js';
-import * as userRepo from '../../db/repositories/user.repository.js';
 
 export const data = new SlashCommandBuilder()
   .setName('blacklist')
@@ -19,15 +16,14 @@ export const data = new SlashCommandBuilder()
   .addSubcommand((sub) => sub.setName('list').setDescription('List all active blacklist entries.'))
   .toJSON();
 
-export const meta = {};
+export const meta = { permission: 'blacklist.manage' };
 
 export async function execute(interaction) {
-  await assertPermission(interaction, 'blacklist.manage');
   const sub = interaction.options.getSubcommand(true);
 
   if (sub === 'add') {
     const target = interaction.options.getUser('user', true);
-    if (target.bot) return interaction.reply({
+    if (target.bot) return respond(interaction, {
       embeds: [errorEmbed({ title: 'Invalid Target', description: 'Bot accounts cannot be added to the member blacklist.' })],
       flags: MessageFlags.Ephemeral,
     });
@@ -80,9 +76,21 @@ export async function execute(interaction) {
   });
 }
 
-async function assertPermission(interaction, permissionKey) {
-  const user = await userRepo.findByDiscordId(interaction.user.id);
-  if (!user || !(await permissionService.hasPermission(user.id, permissionKey))) {
-    throw new AuthorizationError('You do not have permission to perform this action.');
+/**
+ * Respond safely whether the interaction is new, deferred, or already
+ * acknowledged by another handler. Never call reply() twice.
+ */
+async function respond(interaction, payload) {
+  if (interaction.deferred) {
+    return interaction.editReply({
+      content: payload.content,
+      embeds: payload.embeds,
+      components: payload.components,
+      allowedMentions: payload.allowedMentions,
+    });
   }
+  if (interaction.replied) {
+    return interaction.followUp(payload);
+  }
+  return interaction.reply(payload);
 }
