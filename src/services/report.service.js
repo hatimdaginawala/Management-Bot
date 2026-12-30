@@ -213,7 +213,7 @@ async function buildAndPersist({
     eventsByType: stats.eventsByType ?? [],
     topHosts: stats.topHosts ?? [],
     topAttendees: stats.topAttendees ?? [],
-    syncSummary: { ...(stats.sync ?? {}), memberCounts },
+    syncSummary: { ...(stats.sync ?? {}), attendeeCount: stats.summary?.uniqueAttendees ?? stats.summary?.totalAttendance ?? 0, memberCounts },
   });
 
   // Render and attach the Discord payload.
@@ -251,6 +251,7 @@ export function renderDiscordEmbed(report) {
     pendingRemovals: report.pending_removals ?? 0,
   };
   const counts = report.sync_summary_json?.memberCounts ?? {};
+  const attendeeCount = report.sync_summary_json?.attendeeCount ?? summary.totalAttendance;
   const totalMembers = counts.totalMemberCount ?? report.active_members ?? 0;
   const staffCount = counts.staffCount ?? 0;
   const personnelCount = counts.personnelCount ?? 0;
