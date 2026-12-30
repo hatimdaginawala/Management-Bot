@@ -360,7 +360,8 @@ async function loadReports(page=state.reportPage||1){
 function reportMetric(label,value){return '<div class="report-metric"><span>'+esc(label)+'</span><strong>'+num(value)+'</strong></div>'}
 function renderReportDetail(r){
   state.currentReport=r;
-  const summary=[['Active members',r.active_members],['Events',r.total_events],['Attendance',r.total_attendance],['New strikes',r.new_strikes],['Recovered strikes',r.recovered_strikes],['Pending removals',r.pending_removals],['Active leaves',r.active_leaves],['Active notices',r.active_notices]];
+  const memberCounts=(r.sync_summary_json||{}).memberCounts||{};
+  const summary=[['Total members',memberCounts.totalMemberCount??r.active_members],['Staff',memberCounts.staffCount],['Personnel',memberCounts.personnelCount],['Events',r.total_events],['Attendance',r.total_attendance],['New strikes',r.new_strikes],['Recovered strikes',r.recovered_strikes],['Pending removals',r.pending_removals],['Active leaves',r.active_leaves],['Active notices',r.active_notices]];
   const byType=Array.isArray(r.events_by_type_json)?r.events_by_type_json:[];
   const hosts=Array.isArray(r.top_hosts_json)?r.top_hosts_json:[];
   const attendees=Array.isArray(r.top_attendees_json)?r.top_attendees_json:[];
