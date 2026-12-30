@@ -307,7 +307,7 @@ export function renderDiscordEmbed(report) {
       '■▬▬▬▬▬ [Medals/Citations ] ▬▬▬▬▬■',
       '',
       '➥ N/A',
-    ].join('\\n');
+    ].join('\n');
 
     return {
       content: '<@&1291145568130830459>',
@@ -317,7 +317,7 @@ export function renderDiscordEmbed(report) {
         color: 8392977,
         fields: [{
           name: '■▬▬▬ [ Any mistakes in this report?  ] ▬▬▬■',
-          value: '48 hours to DM a member of <@&1291151372397314179> to fix!\\n\\n■▬▬▬ [ Notes  ] ▬▬▬■\\n\\n*If you have a valid reason for being inactive, DM me within the next few days of the report and your strike/demotion may get waived.*\\n\\n-# *<@&1291140391680344104> who joined NCOA within the past **3 days** have not been given a strike.*\\n\\n*“All for one, One for All!”*\\n-- 24th Guard Rifles'
+          value: '48 hours to DM a member of <@&1291151372397314179> to fix!\n\n■▬▬▬ [ Notes  ] ▬▬▬■\n\n*If you have a valid reason for being inactive, DM me within the next few days of the report and your strike/demotion may get waived.*\n\n-# *<@&1291140391680344104> who joined NCOA within the past **3 days** have not been given a strike.*\n\n*“All for one, One for All!”*\n-- 24th Guard Rifles'
         }],
         author: {
           name: '24th Guard Rifles | Weekly Report',
@@ -341,8 +341,8 @@ export function renderDiscordEmbed(report) {
       description: 'Period: ' + fmtDate(report.period_start) + ' → ' + fmtDate(report.period_end),
       color: 0x3498db,
       fields: [
-        { name: 'Overview', value: '**Events:** ' + summary.totalEvents + '\\n**Attendance:** ' + summary.totalAttendance + '\\n**Total Members:** ' + totalMembers + '\\n**Staff:** ' + staffCount + '\\n**Personnel:** ' + personnelCount, inline: true },
-        { name: 'Discipline', value: '**New Strikes:** ' + summary.newStrikes + '\\n**Recovered:** ' + summary.recoveredStrikes + '\\n**Pending Removals:** ' + summary.pendingRemovals, inline: true }
+        { name: 'Overview', value: '**Events:** ' + summary.totalEvents + '\n**Attendance:** ' + summary.totalAttendance + '\n**Total Members:** ' + totalMembers + '\n**Staff:** ' + staffCount + '\n**Personnel:** ' + personnelCount, inline: true },
+        { name: 'Discipline', value: '**New Strikes:** ' + summary.newStrikes + '\n**Recovered:** ' + summary.recoveredStrikes + '\n**Pending Removals:** ' + summary.pendingRemovals, inline: true }
       ],
       footer: { text: 'Generated ' + fmtDate(report.generated_at) + ' by ' + report.generated_by },
       timestamp: new Date(report.generated_at).toISOString()
