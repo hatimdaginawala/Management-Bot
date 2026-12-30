@@ -104,6 +104,7 @@ export async function windowSummary(kind, { asOf = new Date(), top = 5 } = {}) {
     summary: {
       totalEvents,
       totalAttendance: attendanceCounts.total,
+      uniqueAttendees: attendanceCounts.uniqueAttendees,
       newStrikes,
       recoveredStrikes,
       pendingRemovals,
