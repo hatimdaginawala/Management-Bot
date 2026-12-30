@@ -256,7 +256,7 @@ export function renderDiscordEmbed(report) {
   const personnelCount = counts.personnelCount ?? 0;
   const hosts = Array.isArray(report.top_hosts_json) ? report.top_hosts_json : [];
   const attendees = Array.isArray(report.top_attendees_json) ? report.top_attendees_json : [];
-  const weeklyNumber = (String(report.report_key || '').match(/W(\\d+)/)?.[1]) || String(report.id);
+  const weeklyNumber = (String(report.report_key || '').match(/W(\d+)/)?.[1]) || String(report.id);
   const isWeekly = String(report.kind).toUpperCase() === 'WEEKLY';
   const goatHost = hosts[0];
   const goatAttendee = attendees[0];
