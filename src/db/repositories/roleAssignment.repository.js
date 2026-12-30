@@ -190,3 +190,13 @@ export async function countActiveByRoleKey() {
     return rows.map((r) => ({ roleKey: r.role_key, count: Number(r.count) }));
   }, { repository: 'roleAssignment', method: 'countActiveByRoleKey' });
 }
+
+/** Count distinct users with an active assignment for an exact role key. */
+export async function countDistinctActiveUsersByRoleKey(roleKey) {
+  return withDbErrors(async () => {
+    const [row] = await db('role_assignments')
+      .where({ role_key: String(roleKey).toLowerCase(), active: true })
+      .countDistinct({ count: 'user_id' });
+    return Number(row.count);
+  }, { repository: 'roleAssignment', method: 'countDistinctActiveUsersByRoleKey' });
+}
