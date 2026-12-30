@@ -359,6 +359,7 @@ async function loadReports(page=state.reportPage||1){
 }
 function reportMetric(label,value){return '<div class="report-metric"><span>'+esc(label)+'</span><strong>'+num(value)+'</strong></div>'}
 function renderReportDetail(r){
+  state.currentReport=r;
   const summary=[['Active members',r.active_members],['Events',r.total_events],['Attendance',r.total_attendance],['New strikes',r.new_strikes],['Recovered strikes',r.recovered_strikes],['Pending removals',r.pending_removals],['Active leaves',r.active_leaves],['Active notices',r.active_notices]];
   const byType=Array.isArray(r.events_by_type_json)?r.events_by_type_json:[];
   const hosts=Array.isArray(r.top_hosts_json)?r.top_hosts_json:[];
@@ -467,6 +468,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   const setText=(id,value)=>{const el=$(id);if(el)el.textContent=value};
   setText('footerYear',new Date().getFullYear());
   bind('refreshBtn','click',refresh);
+  bind('reportCopyJson','click',async()=>{const payload=state.currentReport?.rendered_payload_json;if(!payload){toast('No JSON payload is available for this report.');return}try{await navigator.clipboard.writeText(JSON.stringify(payload,null,2));toast('Report JSON copied.')}catch(e){toast('Clipboard access failed. Select and copy the stored JSON instead.')}});
   bind('reportsRefresh','click',()=>loadReports(1));bind('reportKindFilter','change',()=>loadReports(1));bind('reportsPrev','click',()=>loadReports(Math.max(1,(state.reportPage||1)-1)));bind('reportsNext','click',()=>loadReports((state.reportPage||1)+1));bind('reportDetailClose','click',()=>{$('reportDetailBackdrop').hidden=true});bind('reportDetailBackdrop','click',e=>{if(e.target===$('reportDetailBackdrop'))$('reportDetailBackdrop').hidden=true});bind('reportDetailBody','click',()=>{});$('reportsTable').addEventListener('click',e=>{const button=e.target.closest('[data-report-view]');if(button)openReportDetail(button.dataset.reportView)});
   bind('removalReload','click',()=>loadRemovals(1).catch(e=>toast(e.message)));bind('removalPrev','click',()=>loadRemovals(Math.max(1,state.removalPage-1)));bind('removalNext','click',()=>loadRemovals(state.removalPage+1));
   bind('roleCreateForm','submit',submitCreateRole);document.querySelectorAll('[data-role-tab]').forEach(button=>button.addEventListener('click',()=>setRoleWorkspaceTab(button.dataset.roleTab)));bind('roleEditForm','submit',submitEditRole);bind('roleAssignForm','submit',e=>{e.preventDefault();submitRoleAction(false)});bind('roleRemoveBtn','click',()=>submitRoleAction(true));bind('rolesReload','click',()=>loadRoles().catch(e=>toast(e.message)));
