@@ -4,6 +4,7 @@ import * as leaveRepo from '../db/repositories/leave.repository.js';
 import * as noticeRepo from '../db/repositories/notice.repository.js';
 import * as removalRequestRepo from '../db/repositories/removalRequest.repository.js';
 import * as userRepo from '../db/repositories/user.repository.js';
+import * as roleAssignmentRepo from '../db/repositories/roleAssignment.repository.js';
 import { audit } from '../utils/audit.js';
 import { isoWeekKey, isoWeekBounds } from '../utils/isoWeek.js';
 import {
@@ -174,8 +175,15 @@ async function buildAndPersist({
   extra,
   label = null,
 }) {
+  const [totalMemberCount, staffCount, personnelCount] = await Promise.all([
+    userRepo.count(),
+    roleAssignmentRepo.countDistinctActiveUsersByRoleKey('staff'),
+    roleAssignmentRepo.countDistinctActiveUsersByRoleKey('low_rank'),
+  ]);
+  const memberCounts = { totalMemberCount, staffCount, personnelCount };
+
   const summary = {
-    activeMembers: extra.currentlyPendingRemovals != null ? undefined : undefined,
+    activeMembers: totalMemberCount,
     totalEvents: stats.summary?.totalEvents ?? 0,
     totalAttendance: stats.summary?.totalAttendance ?? 0,
     newStrikes: stats.summary?.newStrikes ?? 0,
@@ -205,7 +213,7 @@ async function buildAndPersist({
     eventsByType: stats.eventsByType ?? [],
     topHosts: stats.topHosts ?? [],
     topAttendees: stats.topAttendees ?? [],
-    syncSummary: stats.sync ?? {},
+    syncSummary: { ...(stats.sync ?? {}), memberCounts },
   });
 
   // Render and attach the Discord payload.
@@ -235,100 +243,115 @@ async function buildAndPersist({
 // ============================================================
 
 export function renderDiscordEmbed(report) {
-  const titlePrefix = report.kind.charAt(0) + report.kind.slice(1).toLowerCase();
-  const titleSuffix = report.report_key ? ' (' + report.report_key + ')' : '';
-  const title = '24th Guard Rifles — ' + titlePrefix + ' Report' + titleSuffix;
-
   const summary = {
     totalEvents: report.total_events ?? 0,
     totalAttendance: report.total_attendance ?? 0,
     newStrikes: report.new_strikes ?? 0,
     recoveredStrikes: report.recovered_strikes ?? 0,
     pendingRemovals: report.pending_removals ?? 0,
-    activeLeaves: report.active_leaves ?? 0,
-    activeNotices: report.active_notices ?? 0,
   };
+  const counts = report.sync_summary_json?.memberCounts ?? {};
+  const totalMembers = counts.totalMemberCount ?? report.active_members ?? 0;
+  const staffCount = counts.staffCount ?? 0;
+  const personnelCount = counts.personnelCount ?? 0;
+  const hosts = Array.isArray(report.top_hosts_json) ? report.top_hosts_json : [];
+  const attendees = Array.isArray(report.top_attendees_json) ? report.top_attendees_json : [];
+  const weeklyNumber = String(report.report_key || '').replace(/\\D/g, '') || String(report.id);
+  const isWeekly = String(report.kind).toUpperCase() === 'WEEKLY';
+  const goatHost = hosts[0];
+  const goatAttendee = attendees[0];
 
-  const quota = {
-    staffCompleted: report.staff_completed ?? 0,
-    staffMissed: report.staff_missed ?? 0,
-    lowRankCompleted: report.low_rank_completed ?? 0,
-    lowRankMissed: report.low_rank_missed ?? 0,
-  };
+  if (isWeekly) {
+    const description = [
+      '**| __Statistics:__ |**',
+      '',
+      '',
+      ':chart_with_upwards_trend:/:chart_with_downwards_trend: |  **Event Count:** ' + summary.totalEvents,
+      ':chart_with_upwards_trend:/:chart_with_downwards_trend: | **Attendee Count:** ' + summary.totalAttendance,
+      '',
+      ':chart_with_upwards_trend:/:chart_with_downwards_trend: | **Total Member Count:** ' + totalMembers,
+      ':chart_with_upwards_trend:/:chart_with_downwards_trend: | **Staff Count:** ' + staffCount,
+      ':chart_with_upwards_trend: /:chart_with_downwards_trend:| **Personnel Count:** ' + personnelCount,
+      '',
+      ':bar_chart: |** Officer Resignations:** N/A',
+      ':bar_chart: | **NCO/LR Resignations:** N/A',
+      '',
+      '**:goat: | Weekly Goats |: :goat:**',
+      '',
+      goatHost
+        ? '<@&1297598178895597658> | <@' + goatHost.discordId + '> **' + goatHost.count + ' events** hosted! :partying_face:'
+        : '<@&1297598178895597658> | N/A',
+      '',
+      goatAttendee
+        ? '<@&1298034872228778005> | <@' + attendeeDiscordId(goatAttendee) + '>, **' + goatAttendee.count + ' events** attended! :partying_face:'
+        : '<@&1298034872228778005> | N/A',
+      '',
+      '',
+      '**Personnel Exiled:** N/A',
+      '',
+      '■▬▬▬▬▬ [ Promotions ] ▬▬▬▬▬■',
+      '',
+      '➥ N/A',
+      '',
+      '■▬▬▬▬▬ [ Activity Strikes ] ▬▬▬▬▬■',
+      '',
+      '**| __Staffs__ |**',
+      '➥ N/A',
+      '',
+      '**| __Personnel__ |**',
+      '➥ N/A',
+      '',
+      '■▬▬▬▬▬ [Unstrikes ] ▬▬▬▬▬■',
+      '➥ N/A',
+      '',
+      '■▬▬▬▬▬ [Medals/Citations ] ▬▬▬▬▬■',
+      '',
+      '➥ N/A',
+    ].join('\\n');
 
-  const fields = [
-    {
-      name: 'Overview',
-      value: [
-        '**Events:** ' + summary.totalEvents,
-        '**Attendance:** ' + summary.totalAttendance,
-        '**Active Members:** —',
-      ].join('\n'),
-      inline: true,
-    },
-    {
-      name: 'Quota',
-      value: [
-        '**Staff MET:** ' + quota.staffCompleted,
-        '**Staff MISSED:** ' + quota.staffMissed,
-        '**Low Rank MET:** ' + quota.lowRankCompleted,
-        '**Low Rank MISSED:** ' + quota.lowRankMissed,
-      ].join('\n'),
-      inline: true,
-    },
-    {
-      name: 'Discipline',
-      value: [
-        '**New Strikes:** ' + summary.newStrikes,
-        '**Recovered:** ' + summary.recoveredStrikes,
-        '**Pending Removals:** ' + summary.pendingRemovals,
-      ].join('\n'),
-      inline: true,
-    },
-  ];
-
-  const byType = Array.isArray(report.events_by_type_json) ? report.events_by_type_json : [];
-  if (byType.length > 0) {
-    fields.push({
-      name: 'Events by Type',
-      value: byType.map((e) => (e.typeKey || e._id) + ': ' + e.count).join(' • '),
-      inline: false,
-    });
-  }
-
-  const topHosts = Array.isArray(report.top_hosts_json) ? report.top_hosts_json : [];
-  if (topHosts.length > 0) {
-    fields.push({
-      name: 'Top Hosts (top ' + topHosts.length + ')',
-      value: topHosts.map((h, i) => (i + 1) + '. <@' + h.discordId + '> — ' + h.count).join('\n'),
-      inline: false,
-    });
-  }
-
-  const topAttendees = Array.isArray(report.top_attendees_json) ? report.top_attendees_json : [];
-  if (topAttendees.length > 0) {
-    fields.push({
-      name: 'Top Attendees (top ' + topAttendees.length + ')',
-      value: topAttendees.map((a, i) => (i + 1) + '. <@' + a.discordId + '> — ' + a.count).join('\n'),
-      inline: false,
-    });
+    return {
+      content: '<@&1291145568130830459>',
+      embeds: [{
+        title: '__24th Weekly Report #' + weeklyNumber + ' __',
+        description,
+        color: 8392977,
+        fields: [{
+          name: '■▬▬▬ [ Any mistakes in this report?  ] ▬▬▬■',
+          value: '48 hours to DM a member of <@&1291151372397314179> to fix!\\n\\n■▬▬▬ [ Notes  ] ▬▬▬■\\n\\n*If you have a valid reason for being inactive, DM me within the next few days of the report and your strike/demotion may get waived.*\\n\\n-# *<@&1291140391680344104> who joined NCOA within the past **3 days** have not been given a strike.*\\n\\n*“All for one, One for All!”*\\n-- 24th Guard Rifles'
+        }],
+        author: {
+          name: '24th Guard Rifles | Weekly Report',
+          icon_url: 'https://media.discordapp.net/attachments/1291831538274799666/1531788936794476634/24GR_discord.png?ex=6afa309d&is=6af8df1d&hm=70095a42c031c52ca47a4d6861ce2c74fabeca2bd1d10f55d15847a95abb4152&format=webp&quality=lossless'
+        },
+        footer: { text: '✪ | Weekly Report was written by AU Command | ✪' },
+        image: {
+          url: 'https://media.discordapp.net/attachments/1295062717937221713/1532088102510919680/24thPropo1.png?ex=6af9f5bc&is=6af8a43c&hm=f701178e6761ebdb5362a770a6f0baa4dabf644d8cff74914f6239f71d86dd56&format=webp&quality=lossless&width=768&height=288&'
+        },
+        thumbnail: {
+          url: 'https://media.discordapp.net/attachments/1291150864714567710/1294715488751849523/24GR_4.png?ex=6af9edc3&is=6af89c43&hm=cbe15f2106971536d3c316e31d74a3e843cb2d26294755959e960b632ce6470b&format=webp&quality=lossless&width=450&height=450&'
+        }
+      }],
+      attachments: []
+    };
   }
 
   return {
-    embeds: [
-      {
-        title,
-        description:
-          'Period: ' + fmtDate(report.period_start) + ' → ' + fmtDate(report.period_end),
-        color: 0x3498db,
-        fields,
-        footer: {
-          text: 'Generated ' + fmtDate(report.generated_at) + ' by ' + report.generated_by,
-        },
-        timestamp: new Date(report.generated_at).toISOString(),
-      },
-    ],
+    embeds: [{
+      title: '24th Guard Rifles — ' + report.kind + ' Report',
+      description: 'Period: ' + fmtDate(report.period_start) + ' → ' + fmtDate(report.period_end),
+      color: 0x3498db,
+      fields: [
+        { name: 'Overview', value: '**Events:** ' + summary.totalEvents + '\\n**Attendance:** ' + summary.totalAttendance + '\\n**Total Members:** ' + totalMembers + '\\n**Staff:** ' + staffCount + '\\n**Personnel:** ' + personnelCount, inline: true },
+        { name: 'Discipline', value: '**New Strikes:** ' + summary.newStrikes + '\\n**Recovered:** ' + summary.recoveredStrikes + '\\n**Pending Removals:** ' + summary.pendingRemovals, inline: true }
+      ],
+      footer: { text: 'Generated ' + fmtDate(report.generated_at) + ' by ' + report.generated_by },
+      timestamp: new Date(report.generated_at).toISOString()
+    }]
   };
+}
+
+function attendeeDiscordId(attendee) {
+  return attendee.discordId || attendee.discord_id || attendee.discordID || 'unknown';
 }
 
 function fmtDate(d) {
